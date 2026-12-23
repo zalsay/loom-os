@@ -11,6 +11,8 @@ local DEFAULT_RELEASE_ORDER = {
     "timers",
     "listeners",
     "sensors",
+    "microphone",
+    "i2c",
     "gpio",
     "ui_objects",
     "other",

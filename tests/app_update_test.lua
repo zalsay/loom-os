@@ -4,6 +4,7 @@ local app_update = require("core.app_update")
 local states = {}
 local releases = {}
 local staging = {}
+local removed = {}
 
 
 local backend = {}
@@ -57,6 +58,15 @@ function backend.remove_tree(path)
     return true
 end
 
+function backend.remove_app(app_id)
+    if not states[app_id] then return nil, { code = "E_NOT_FOUND", message = "App not installed" } end
+    removed[app_id] = true
+    states[app_id] = nil
+    releases[app_id .. ":1.0.0"] = nil
+    releases[app_id .. ":1.1.0"] = nil
+    return true
+end
+
 
 local updater = app_update.new(backend)
 
@@ -83,7 +93,6 @@ assert(updater.confirm("org.loom-os.demo", "1.0.0"))
 assert(states["org.loom-os.demo"].active_version == "1.0.0")
 assert(states["org.loom-os.demo"].pending_version == nil)
 
-
 local pkg_110 = {
     manifest = {
         schema = 1, api = "0.1", min_loom_os = "0.1.0",
@@ -100,11 +109,21 @@ local pkg_110 = {
 
 assert(updater.install(pkg_110))
 assert(states["org.loom-os.demo"].pending_version == "1.1.0")
+local pending_remove, pending_err = updater.uninstall("org.loom-os.demo")
+assert(pending_remove == nil and pending_err.code == "E_BUSY")
 
 
 assert(updater.rollback("org.loom-os.demo") == "1.0.0")
 assert(states["org.loom-os.demo"].active_version == "1.0.0")
 assert(states["org.loom-os.demo"].pending_version == nil)
+
+local uninstalled = assert(updater.uninstall("org.loom-os.demo"))
+assert(uninstalled.app_id == "org.loom-os.demo" and uninstalled.removed == true)
+assert(removed["org.loom-os.demo"] and states["org.loom-os.demo"] == nil)
+local missing, missing_err = updater.uninstall("org.loom-os.demo")
+assert(missing == nil and missing_err.code == "E_NOT_FOUND")
+local invalid, invalid_err = updater.uninstall("../escape")
+assert(invalid == nil and invalid_err.code == "E_INVALID_ARG")
 
 
 print("app_update_test: PASS")

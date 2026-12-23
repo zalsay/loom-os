@@ -1,0 +1,221 @@
+--- a/main/app_fs.c
++++ b/main/app_fs.c
+@@ -8,29 +8,30 @@
+ #include <stdbool.h>
+-#include <string.h>
+ 
+ #include "ramfs.h"
+-#include "esp_attr.h"
+ #include "esp_littlefs.h"
+ #include "esp_heap_caps.h"
+ #include "esp_log.h"
+ #include "esp_check.h"
+-#include "esp_board_manager_includes.h"
+-#include "setup_nand_flash.h"
++#include "sdkconfig.h"
++
++#if !CONFIG_SPIRAM || !CONFIG_VFS_SUPPORT_DIR
++#error "Loom trial DATA requires PSRAM and VFS directory support"
++#endif
+ 
+ #define APP_FS_SYSTEM_PARTITION_LABEL   "system"
+-#define APP_FS_NAND_DEVICE_NAME          "nand_flash"
+ 
+ #define APP_FS_RAMFS_MAX_FILES          (8)
+ #define APP_FS_RAMFS_MAX_BYTES          (512 * 1024)
++#define APP_FS_TRIAL_MAX_FILES          (32)
++#define APP_FS_TRIAL_MAX_BYTES          (2 * 1024 * 1024)
+ 
+ static const char *TAG = "app_fs";
+ 
+ static const char *const s_system_base_path = "/system";
+-static const char *const s_nand_storage_base_path = "/nand";
++static const char *const s_trial_base_path = "/loom-data";
+ static const char *const s_ramfs_base_path = "/ramfs";
+ 
+-static EXT_RAM_BSS_ATTR char s_storage_base_path[32];
+-static EXT_RAM_BSS_ATTR void *s_nand_device_handle;
++static bool s_ready;
+ 
+ static esp_err_t app_fs_init_system(void)
+ {
+@@ -52,26 +53,10 @@
+-static esp_err_t app_fs_init_storage(void)
+-{
+-    ESP_RETURN_ON_ERROR(
+-        esp_board_manager_get_device_handle(APP_FS_NAND_DEVICE_NAME,
+-                                            &s_nand_device_handle),
+-        TAG, "Failed to get mandatory NAND device");
+-
+-    strlcpy(s_storage_base_path, s_nand_storage_base_path,
+-            sizeof(s_storage_base_path));
+-    ESP_LOGI(TAG, "Using mandatory NAND LittleFS at '%s' as DATA", s_storage_base_path);
+-
+-    // Existing DATA is authoritative. Leave SYSTEM defaults and the old
+-    // recovery version untouched; provisioning is a separate operation.
+-    return ESP_OK;
+-}
+-
+ esp_err_t app_fs_wait_recovery(void)
+ {
+-    // Compatibility API: migration firmware does not start a recovery task.
+-    return s_nand_device_handle ? ESP_OK : ESP_ERR_INVALID_STATE;
++    // Trial storage is empty on each boot; there is no recovery or import.
++    return s_ready ? ESP_OK : ESP_ERR_INVALID_STATE;
+ }
+ 
+ const char *app_fs_storage_base_path(void)
+ {
+-    return s_storage_base_path;
++    return s_ready ? s_trial_base_path : "";
+ }
+@@ -84,6 +69,12 @@
+     ESP_RETURN_ON_FALSE(total_bytes && free_bytes, ESP_ERR_INVALID_ARG, TAG,
+                         "space output is NULL");
+-
+-    return mosaico_nand_flash_get_space(s_nand_device_handle,
+-                                        total_bytes, free_bytes);
++    ESP_RETURN_ON_FALSE(s_ready, ESP_ERR_INVALID_STATE, TAG, "Trial DATA is unavailable");
++    size_t total = 0;
++    size_t used = 0;
++    ESP_RETURN_ON_ERROR(ramfs_info(s_trial_base_path, &total, &used), TAG,
++                        "Could not read trial DATA quota");
++    ESP_RETURN_ON_FALSE(used <= total, ESP_ERR_INVALID_STATE, TAG, "Trial DATA accounting invalid");
++    *total_bytes = total;
++    *free_bytes = total - used;
++    return ESP_OK;
+ }
+@@ -97,32 +88,36 @@
+-static esp_err_t app_fs_init_ramfs(void)
++static esp_err_t app_fs_mount_ramfs(const char *path, size_t files, size_t bytes)
+ {
+-    ramfs_config_t config = {
+-        .base_path = s_ramfs_base_path,
+-        .max_files = APP_FS_RAMFS_MAX_FILES,
+-        .max_bytes = APP_FS_RAMFS_MAX_BYTES,
++    const ramfs_config_t config = {
++        .base_path = path,
++        .max_files = files,
++        .max_bytes = bytes,
+         .caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
+     };
+-    ESP_RETURN_ON_ERROR(ramfs_register(&config), TAG,
+-                        "Failed to mount RAMFS at %s", s_ramfs_base_path);
+-
+-    ESP_LOGI(TAG, "RAMFS mounted at %s max_files=%u max_bytes=%u",
+-             s_ramfs_base_path,
+-             (unsigned int)APP_FS_RAMFS_MAX_FILES,
+-             (unsigned int)APP_FS_RAMFS_MAX_BYTES);
+-
+-    return ESP_OK;
++    return ramfs_register(&config);
+ }
+ 
+ esp_err_t app_fs_init(void)
+ {
+-    if (s_storage_base_path[0] == '\0') {
+-        strlcpy(s_storage_base_path, s_nand_storage_base_path,
+-                sizeof(s_storage_base_path));
++    if (s_ready) {
++        return ESP_OK;
+     }
+     ESP_RETURN_ON_ERROR(app_fs_init_system(), TAG, "Failed to mount system filesystem");
+-    ESP_RETURN_ON_ERROR(app_fs_init_storage(), TAG, "Failed to mount storage filesystem");
+-#ifdef CONFIG_SPIRAM
+-    ESP_RETURN_ON_ERROR(app_fs_init_ramfs(), TAG, "Failed to mount RAMFS");
+-#endif
+-    return ESP_OK;
++    esp_err_t err = app_fs_mount_ramfs(s_ramfs_base_path,
++                                     APP_FS_RAMFS_MAX_FILES, APP_FS_RAMFS_MAX_BYTES);
++    if (err == ESP_OK) {
++        err = app_fs_mount_ramfs(s_trial_base_path,
++                                APP_FS_TRIAL_MAX_FILES, APP_FS_TRIAL_MAX_BYTES);
++        if (err == ESP_OK) {
++            s_ready = true;
++            ESP_LOGI(TAG, "Volatile trial DATA mounted at %s", s_trial_base_path);
++            return ESP_OK;
++        }
++        if (ramfs_unregister(s_ramfs_base_path) != ESP_OK) {
++            ESP_LOGE(TAG, "Could not roll back scratch RAMFS mount");
++        }
++    }
++    if (esp_vfs_littlefs_unregister(APP_FS_SYSTEM_PARTITION_LABEL) != ESP_OK) {
++        ESP_LOGE(TAG, "Could not roll back system LittleFS mount");
++    }
++    return err; // Never publish or fall back to legacy NAND.
+ }
+--- a/main/app_fs.h
++++ b/main/app_fs.h
+@@ -16,10 +16,8 @@
+ /**
+  * @brief  Active base path of writable storage.
+  *
+- *         Always the Mosaico NAND LittleFS mount point. SD cards are separate
+- *         filesystems and never replace the application DATA root. Valid only
+- *         after app_fs_init() has run.
++ *         Volatile, candidate-only PSRAM; never aliases the legacy NAND.
+  *
+- * @return Mount-point string owned by this module (never NULL).
++ * @return Mount-point string owned by this module (empty until init succeeds).
+  */
+ const char *app_fs_storage_base_path(void);
+@@ -37,4 +35,4 @@
+ /**
+- * @brief  Query the active writable filesystem capacity.
++ * @brief  Query trial DATA file payload quota; not available PSRAM or NAND.
+  *
+  *         The ctx argument is unused and allows direct registration as a
+@@ -47,20 +45,20 @@
+ /**
+- * @brief Unavailable in migration firmware; returns ESP_ERR_NOT_SUPPORTED.
++ * @brief Factory reset is disabled in this migration build.
+  */
+ esp_err_t app_fs_factory_reset(void);
+ 
+ /**
+- * @brief Check DATA availability. Migration firmware does not seed DATA.
++ * @brief Compatibility check for DATA readiness; no recovery is scheduled.
+  */
+ esp_err_t app_fs_wait_recovery(void);
+ 
+ /**
+  * @brief  Initialize all filesystems.
+  *
+- *         Must be called after esp_board_manager_init() since it relies on the
+- *         board manager to mount the mandatory NAND device. The system
+- *         partition is mounted first, followed by NAND DATA and RAMFS.
++ *         Called during boot after board initialization. Mounts SYSTEM
++ *         read-only, scratch RAMFS, then empty trial DATA. Does not open,
++ *         copy, or restore from the legacy NAND.
+  *
+  * @return
+  *       - ESP_OK  On success
+  *       - Others  Underlying initialization error
+--- a/managed_components/espressif__ramfs/src/ramfs.c
++++ b/managed_components/espressif__ramfs/src/ramfs.c
+@@ -1110,19 +1110,22 @@
+         if (ramfs_node_is_busy(existing) || (existing->type == RAMFS_NODE_DIR && !ramfs_dir_is_empty(existing))) {
+             _lock_release(&ctx->lock);
+             errno = existing->type == RAMFS_NODE_DIR ? ENOTEMPTY : EBUSY;
+             return -1;
+         }
+-        ctx->used_bytes -= existing->size;
+-        ramfs_detach_node(existing);
+-        ramfs_free_node_tree(ctx, existing);
+     }
+ 
++    // Reserve the new name before changing either tree or its accounting.
+     new_name = ramfs_ctx_strdup(ctx, dst_name);
+     if (!new_name) {
+         ESP_LOGE(TAG, "rename name alloc failed");
+         _lock_release(&ctx->lock);
+         errno = ENOMEM;
+         return -1;
+     }
++    if (existing) {
++        ctx->used_bytes -= existing->size;
++        ramfs_detach_node(existing);
++        ramfs_free_node_tree(ctx, existing);
++    }
+ 
+     ramfs_detach_node(node);

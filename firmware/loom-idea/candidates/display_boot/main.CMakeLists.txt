@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS "main.c"
+         "../integration/display_baseline/bootstrap.c"
+         "../integration/display_first_frame/renderer.c"
+         "../integration/display_owner_cycle/cycle.c"
+         "../integration/adapter/loom_display.c"
+         "../integration/adapter/loom_owner.c"
+    INCLUDE_DIRS "../integration/display_baseline" "../integration/display_first_frame"
+                 "../integration/adapter"
+    REQUIRES loom_control esp_board_manager display_service esp_display_present esp_timer freertos
+)

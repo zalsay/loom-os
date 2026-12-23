@@ -1,0 +1,12 @@
+{
+  "result": "PASS",
+  "deny_cases": 22,
+  "protects_only_model_write": true,
+  "sticky_after_restart": true,
+  "revoked_and_rotated_token_rejected": true,
+  "does_not_use_board_wall_time": true,
+  "cookie_set_only_with_authorized_local_tls": true,
+  "tested_in_production": false,
+  "enrollment_channel_implemented": false,
+  "hardware_io": 0
+}

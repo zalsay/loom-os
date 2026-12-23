@@ -1,0 +1,8 @@
+menu "Loom IDEA"
+config LOOM_IDEA_AUTOSTART
+    bool "Submit the fixed Loom bootstrap once at boot"
+    default n
+    help
+        Requires actual Lua, storage, display and touch providers. Enqueue is
+        not Launcher health. Failures are not automatically retried.
+endmenu

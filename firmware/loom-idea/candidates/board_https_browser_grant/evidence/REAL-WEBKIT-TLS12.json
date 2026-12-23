@@ -1,0 +1,30 @@
+{
+  "result": "PASS",
+  "automated_real_browser": "isolated macOS WebKit",
+  "tls": "standard server-auth TLS 1.2",
+  "cookie_secure_http_only_site_local": true,
+  "native_grant_parsing_and_record_hmac": true,
+  "productive_storage_code": true,
+  "shared_model_storage_lock_preserves_old_record_when_busy": true,
+  "isolated_grant_record_installed_and_revoked_on_host": true,
+  "provisioning_without_local_approval_and_while_verifier_running_refused": true,
+  "browser_outcomes": {
+    "untrusted": "WebKit denied untrusted test server",
+    "no-grant": "WebKit configuration grant required",
+    "save": "WebKit form returned Saved without echoing key",
+    "keep": "WebKit form returned Saved without echoing key",
+    "revoked": "WebKit configuration grant required"
+  },
+  "native_negative_scope_cases": [
+    "plaintext",
+    "offsite",
+    "unknown-cookie",
+    "foreign-path"
+  ],
+  "existing_model_readback_preserved": true,
+  "sibling_profile_and_app_fixtures_unchanged": true,
+  "no_actual_device_certificate_or_user_trust_change": true,
+  "hardware_io": 0,
+  "external_requests": 0,
+  "firmware_writes": 0
+}

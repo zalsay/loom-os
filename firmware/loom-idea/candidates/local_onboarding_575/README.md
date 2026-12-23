@@ -1,0 +1,5 @@
+# IDEA 575: device-side onboarding, offline verification
+
+Use the fixed SDK Python and link_575.py with 571's base STA map, then verify_575.py for exact image readback. test_575.py uses synthetic credentials and host cryptography; check_lvgl_575.py uses pinned native host LVGL. test_sta_575.c stubs ESP events/driver without network. test_profile_powercut_575.c compiles against the same pinned LittleFS with an in-memory logical NAND and records whether each interrupted replacement leaves the old or new opaque record. No test should be aimed at live hardware.
+
+The web resource is passive. The privileged native editor can be reached only from resident Launcher Settings, and is cleared before returning the native display lease. Model profiles are encrypted with a domain-separated derivative of the documented existing factory hardware slot, not a newly programmed key. The screen exposes only a local capability status on open, and a mask for a stored key. Profile Save writes a private file explicitly on the device. No new flash writes are required to stage SYSTEM resources.

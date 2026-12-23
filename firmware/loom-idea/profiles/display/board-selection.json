@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "board": "esp_mosaico",
+  "devices": ["usb_hs_console", "lcd_power_ctrl", "display_lcd", "lcd_touch", "nand_flash"],
+  "peripherals": ["i2c_master", "spi_display", "gpio_lcd_en"]
+}

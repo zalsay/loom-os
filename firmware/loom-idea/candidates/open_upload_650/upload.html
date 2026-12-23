@@ -1,0 +1,36 @@
+<section id="upload">
+<h2>Upload App</h2>
+<p>Choose a LoomOS App package (.json, up to 64 KiB). After uploading, open Tools → Install on the device to review and install it.</p>
+<form id="send-app" autocomplete="off">
+<label>App package<input id="app-file" type="file" accept=".json,application/json" required></label>
+<button type="submit">Upload App</button>
+<p role="status" aria-live="polite" id="app-result"></p>
+</form>
+<script>
+const upload = document.getElementById('send-app');
+upload.addEventListener('submit', async event => {
+  event.preventDefault();
+  const result = document.getElementById('app-result');
+  const file = document.getElementById('app-file').files[0];
+  const button = upload.querySelector('button');
+  if (!file || !file.size || file.size > 65536 || !/\.json$/i.test(file.name)) {
+    result.textContent = 'Choose a non-empty .json file up to 64 KiB.';
+    return;
+  }
+  button.disabled = true;
+  result.textContent = 'Uploading…';
+  try {
+    const r = await fetch('/loom/upload', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:file, credentials:'omit', redirect:'error'
+    });
+    result.textContent = await r.text() || 'Upload failed.';
+    if (r.ok) upload.reset();
+  } catch {
+    result.textContent = 'Connection lost. Check Tools → Install before retrying.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</section>

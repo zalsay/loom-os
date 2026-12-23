@@ -1,0 +1,19 @@
+{
+  "sdk_config_baseline_sha256": "b3c3d5d150f62e577da4c5be986bf1cc9cefa9f2dda00150a575af503f422dfb",
+  "exact_opt_in_added": "CONFIG_MBEDTLS_HAVE_TIME_DATE=1",
+  "official_c_objects_recompiled": 89,
+  "official_archives_relinked": [
+    "esp-idf/esp-tls/libesp-tls.a",
+    "esp-idf/esp_https_server/libesp_https_server.a",
+    "esp-idf/mbedtls/libmbedtls.a",
+    "esp-idf/mbedtls/mbedtls/library/libmbedtls.a",
+    "esp-idf/mbedtls/mbedtls/library/libmbedx509.a",
+    "esp-idf/mbedtls/mbedtls/tf-psa-crypto/core/libtfpsacrypto.a"
+  ],
+  "client_cert_required": true,
+  "existing_sdk_files_unmodified": true,
+  "missing_system_resource_blocks_before_vfs_mount": true,
+  "device_clock_attested": false,
+  "deployed": false,
+  "board_io": 0
+}

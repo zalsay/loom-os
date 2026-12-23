@@ -1,0 +1,21 @@
+{
+  "baseline_sdk_without_dates_rejected": true,
+  "gated_route_object_compiles_for_s31": true,
+  "stack_with_date_check_actually_built_and_linked": false,
+  "scope": "compile-only; no SDK change",
+  "sections": {
+    ".text.loom_https_reply": 36,
+    ".text.loom_https_stop": 58,
+    ".rodata.loom_https_start.str1.4": 29,
+    ".text.loom_https_start": 498,
+    ".rodata.loom_https_on_request.str1.4": 874,
+    ".text.loom_https_on_request": 896,
+    ".text.loom_form_submit": 778,
+    ".text.stack_start": 8,
+    ".text.stack_stop": 8,
+    ".text.worker_test": 8
+  },
+  "grouped_code_and_flash_constants_bytes": 3193,
+  "hardware_touches": 0,
+  "firmware_writes": 0
+}

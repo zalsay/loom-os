@@ -1,0 +1,19 @@
+{
+  "project": "esp-mosaico-claw",
+  "url": "https://github.com/esp-mosaico/esp-mosaico-claw.git",
+  "commit": "2e1017e42d507cd9216d4da5b2c7d45cb2007971",
+  "source_directory": "esp-mosaico-claw",
+  "format": "git archive tracked-source snapshot without nested .git",
+  "archive_sha256": "dbf3052e6ad34363b830bb39213afcfb5a98e119f3dbf8d03adcc0bb6564b54b",
+  "imported_at": "2026-10-17T12:39:56.969683+00:00",
+  "session_id": "2026-10-17-ep02-charging-screen-06",
+  "local_change": "Keep screen awake while valid battery telemetry reports charging; restore configured timeout when charging stops.",
+  "submodules_not_populated": {
+    "third-party/esp-claw": "62aaeed7de8f3055615448620dd00ed39fd6af13",
+    "third-party/esp-mosaico-utils": "ca2f9c1eae4d95cd11ca49487949a8f5e7a39f9c"
+  },
+  "firmware_build": "succeeded 2026-10-17T14:14:27Z; ESP32-S31 compile/link, official-format package and independent artifact validation passed; local patched 0.5.0, device behavior not yet validated. See BUILD-RECORD-2026-10-17.md and ARTIFACT-VALIDATION-2026-10-17.md",
+  "firmware_artifacts": "artifacts/2026-10-17-charging-idf62-09",
+  "firmware_build_session": "2026-10-17-ep02-build-idf62-16",
+  "flashed": false
+}

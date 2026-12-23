@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>模型配置 · Loom</title>
+    <link rel="stylesheet" href="config.css">
+    <script src="catalog.js" defer></script>
+    <script src="config.js" defer></script>
+  </head>
+  <body>
+    <header class="shell">
+      <div class="shell-inner">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+            <path d="M2 4h9M18 1v9M25 4h9M6 13v9m7-4h10m7-5v9M2 31h9m7-6v10m7-4h9" />
+          </svg>
+          <span class="wordmark">Loom</span>
+          <span class="device-name">Mosaico</span>
+        </div>
+        <div class="workspace">
+          <span class="route">/loom/config</span>
+          <span class="mode">离线预览</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="screen-title">
+        <h1>模型配置</h1>
+        <p>选择供应商、模型和思考深度。保存只更新此浏览器中的示例，不会连接 Mosaico。</p>
+      </div>
+
+      <section class="settings-row" aria-labelledby="editor-title">
+        <div class="section-copy">
+          <h2 id="editor-title">供应商配置</h2>
+          <p>每个供应商保存一份配置。重新保存同一家时更新原有选项。</p>
+          <dl class="selection" aria-label="当前选择">
+            <div><dt>模型</dt><dd id="draft-model">—</dd></div>
+            <div><dt>思考深度</dt><dd id="draft-effort">—</dd></div>
+          </dl>
+        </div>
+        <form id="editor" class="panel" autocomplete="off">
+          <div class="field">
+            <label for="provider">模型供应商</label>
+            <select id="provider" disabled></select>
+          </div>
+          <div class="field">
+            <label for="model">模型</label>
+            <select id="model" disabled></select>
+          </div>
+          <div class="field">
+            <label for="effort">思考深度</label>
+            <select id="effort" aria-describedby="effort-hint" disabled></select>
+            <p id="effort-hint" class="hint">选项取决于所选模型。</p>
+          </div>
+          <div class="credential-note">
+            <span>API 密钥</span>
+            <p>这份预览不提供密钥输入，也不会发送模型请求。</p>
+          </div>
+          <div class="form-actions">
+            <p id="save-result" role="status" aria-live="polite">还没有保存。</p>
+            <button class="primary" type="submit" id="save" disabled>保存模拟配置</button>
+          </div>
+          <noscript><p>此预览需要启用 JavaScript 才能切换模型和模拟保存。</p></noscript>
+        </form>
+      </section>
+
+      <section class="settings-row last-row" aria-labelledby="profiles-title">
+        <div class="section-copy">
+          <h2 id="profiles-title">已保存配置 <span id="count" class="count">0</span></h2>
+          <p id="storage-hint">模拟配置仅保留在当前标签页。</p>
+        </div>
+        <div class="panel profiles-panel">
+          <p id="empty">选好模型后，点保存即可在这里看到配置。</p>
+          <ul id="profiles" aria-label="已保存的供应商"></ul>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

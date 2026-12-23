@@ -1,0 +1,325 @@
+{
+  "owner": "app_claw",
+  "before_owner": "components/app_claw",
+  "after_owner": "components/app_claw",
+  "before_manifest_sha256": "9c83f3295898e4237bd16a3ac0734b849996eea0155a2b3a6bd9cd3896cab997",
+  "after_manifest_sha256": "b61ae47b9b9d54ecb3c87c9a8a24b4497142f57dfcc89df94af49b46111e78df",
+  "old_sdkconfig_sha256": "9c1ecebf86cdc3bb27320d31259f6f9f3ddc6ff8e97c16f18682b38d19a2069e",
+  "old_config_json_sha256": "fa04bdc806d53231a2e58bd2e3729832a1c9640c50acc055ad77f88397b79dbf",
+  "config_boundary": {
+    "APP_CLAW_CAP_LUA": true,
+    "APP_CLAW_LUA_MODULE_BLE": false,
+    "APP_CLAW_LUA_MODULE_BLE_HID": false,
+    "APP_CLAW_LUA_MODULE_ENVIRONMENTAL_SENSOR": false,
+    "APP_CLAW_LUA_MODULE_FUEL_GAUGE": false,
+    "APP_CLAW_LUA_MODULE_KNOB": false,
+    "APP_CLAW_LUA_MODULE_LCD": false,
+    "APP_CLAW_LUA_MODULE_SCI": false,
+    "APP_CLAW_SYSTEM_UI_ENABLE": false,
+    "ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT": true
+  },
+  "official": {
+    "idf_component_tools/debugger.py": "42471ea4459aa5005d0f9fcd6ef42ebaed0058593dbabf5ec75c33da6559d48c",
+    "idf_component_tools/manifest/if_parser.py": "d637b3fb1a89568ec3600f9f5fa6e3d1a22d08ee309d213be99924a8b5b1023e",
+    "idf_component_tools/manifest/models.py": "f07a836ec5b755ed474e37d1014cdd0723e77bce493064d071d43535167ab507"
+  },
+  "targets": [
+    {
+      "name": "system_ui",
+      "relative": "third-party/esp-claw/components/common/system_ui",
+      "files": {
+        "CMakeLists.txt": "01e854351e04b268150457a30c676afacf3aab919cf9419e9c28f79dd3424226",
+        "idf_component.yml": "7bc1eab801837dca7fb8be080bcda0bfce9801d1ee1b6cf1c31c82cc5b85c57a",
+        "include/system_ui.h": "ce15da61b79fd41ebe37884b47a94797bceda2643bc7b9ca3a2dff6b2706f884",
+        "include/system_ui_types.h": "a15caf18f5b29cc706a8cba167abe72180d8c1d8143294b7f48977b36836c5f1",
+        "src/activity_overlay.c": "7938d9585d887b0086ec152361a07384a34f0901b53e7a6af787fc8a5efc8ed6",
+        "src/font_assets.c": "7fab133180e5181d1a6efb012f89f7742fec329cc2ce6a259df89128ea4d165e",
+        "src/home_screen.c": "153f27aaeceaa9f7acdc1ffbde9d65e9cf52283c7d7ef8d3baa6810d04a489c8",
+        "src/launcher.c": "49f23aaa878f538c84722da2dc68a3a27622f5ed923a14ad95b5ad7630cf59e3",
+        "src/system_ui.c": "dde087fdc3258af788a15f59f2711ec0e4397e66b8d7ce52dd247d98346a2a29",
+        "src/system_ui_private.h": "f892adbd2125afe6d12ea2a766fe98970657ba7f54872dd9af79ffbc384c883d",
+        "src/task_panel.c": "c7e3c6fffe5bd8256cbf194f73b17989357b29e501ec19e7c71635e695c48c04",
+        "src/vibration_feedback.c": "c05b40a1d682cfd91a24a3a7ae9e166ba1f96cb62d2784b47b4354d995cae7e4"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT} == True && $CONFIG{APP_CLAW_SYSTEM_UI_ENABLE} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/common/system_ui"
+      },
+      "locked_edge": {
+        "name": "system_ui",
+        "path": "../../third-party/esp-claw/components/common/system_ui",
+        "rules": [
+          {
+            "if": "$CONFIG{ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT} == True && $CONFIG{APP_CLAW_SYSTEM_UI_ENABLE} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_ble",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_ble",
+      "files": {
+        "CMakeLists.txt": "774bc1c6fc5049622611286bb24bc122bab432fd54e13e84b97c4ce44e6b6bce",
+        "README.md": "dc28e72727918ef1602ed416767643d1469ea6ba370ac2ec74dc275aed684e97",
+        "skills/ble/SKILL.md": "15351cf9642c7bceaa9e527f00884326b961a802803827207f4e811218ee0eb2",
+        "skills/ble/scripts/start_ble.lua": "193c10b28a8ac01f3bc6e78847038cf7cf164494e91a62c3b9cff282fa339a53",
+        "skills/ble/scripts/stop_ble.lua": "cf77667787e1ccb2175507db2adaebe3271a2352019161b7adad2af30aec133b",
+        "src/lua_module_ble.c": "d669f587e2be11c23eac8b24996a9bb36e772281dc8dea9e5c7999f3df6b0d90",
+        "src/lua_module_ble.h": "69a33973a82d3b40eeab9a3fcdd5bd18bccb7ae1b821ac2286aa1f8c4f65469a",
+        "src/lua_module_ble_events.c": "7513260f5e1ef526cdbcafc08414c631d3606ef15b1b089d5ee7d261c1d9f24f",
+        "src/lua_module_ble_gap.c": "ab5008f9e1e09e9c56a14d2d1296e1dcbfe91ae6f5707b0aa7e2bc0c6cff8aa3",
+        "src/lua_module_ble_gatts.c": "3b56737ebd6ed9b1284fc64fcc68d9240451b390236974d9a0ae25c3476d00d6",
+        "src/lua_module_ble_priv.h": "c0f3b2b340ba5e3803807c2c4a91930644b16f4041f83b1206f417b7c92ef4e6",
+        "src/lua_module_ble_smp.c": "f9f37a16b70d7b8d729f5e31396c39e32200f76d12d4e1478ab56412cf2100e2",
+        "src/lua_module_ble_stack.c": "4afe85afaae7ff584e8622faf4a3d82ef34ad7ef5968f0726a2e48fee2161040",
+        "src/lua_module_ble_utils.c": "87baab54e8a8f6486267ed5be4c27965c6ca59b45c64cb8b92812f9e0602bbf0",
+        "test/test_ble.lua": "e166001ce14a1243c63e31b67970cd38e4cc9706a955943ccf2d302e665b0f64",
+        "test/test_ble_connections.lua": "1fca6dbc260b48af84359e24e158b983ed4ac43fdb659fead14bc4544f6ddd0d",
+        "test/test_ble_events.lua": "cc1473ee99c22e41038f09551c425b90aee0cea6b19a314910e31a9cbec8cdd3",
+        "test/test_ble_gatts.lua": "d4075387299dd2d598f2ce1dfa395d1a007dd1c4acd4bbd666e90c3c72f642dd",
+        "test/test_ble_smp.lua": "0161030ec616bd5761f5b63f356982ef732cf485c0b303e217914b8d8705e8ca"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_BLE} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_ble"
+      },
+      "locked_edge": {
+        "name": "lua_module_ble",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_ble",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_BLE} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_ble_hid",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_ble_hid",
+      "files": {
+        "CMakeLists.txt": "9a14d181fbde1138730753f9ad508e562ba8632a24d649759db2c4f758c376af",
+        "README.md": "cebc79b1d58a474e6c30ece8be390022a01a517d1ba369dce1b5c06e79b7bba7",
+        "lib/ble_hid_actions.lua": "fd0ffbee5155798936551c1b18bce64dba947dfc067ee03b59a48e78f664edb0",
+        "lib/ble_hid_actions.md": "186260eaffbe0268af0b831d432d1e36865fd9ce7e0420b3602d0b04c4b54275",
+        "skills/ble_hid/SKILL.md": "08a839762a420d7315115982e34cf5bb3b1f1aa7f908b23a4adc4b9f94f104f2",
+        "skills/ble_hid/scripts/send_ble_hid_action.lua": "153ca660976f80d38ef4ca596e20dc6881c4a93d76bd1a3ded2df5c8ab7bd4b3",
+        "skills/ble_hid/scripts/start_ble_hid.lua": "b0a7db5969c7e3516de88dd029d44c1f628a1718a65703d270ef60d7367e1996",
+        "src/lua_module_ble_hid.c": "39ed4b919757cb289ac9b2d7e43f56e1ffa4a6737a636574e44db3e92fe2575c",
+        "src/lua_module_ble_hid.h": "f3f07a5d6e33ec7ceb726d2f56bbec198f6058363aebd9f45949d40cb8cbf72e",
+        "test/test_ble_hid.lua": "8eb5550bbea79f8b50b348bcd0d50b6e3d822dc22bc1888102f0a4286f4e03dc"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_BLE_HID} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_ble_hid"
+      },
+      "locked_edge": {
+        "name": "lua_module_ble_hid",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_ble_hid",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_BLE_HID} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_environmental_sensor",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_environmental_sensor",
+      "files": {
+        "CMakeLists.txt": "e2b811f34117cfaaf857f7949dd0db7e5027d00548676a1b8cfcde2441846b95",
+        "Kconfig": "3315dc728ebe1f502ae506f1d234b4bca70ec27f0e6548e034029692d42a61d9",
+        "README.md": "157f80bd19271074687fb0d9e73e54aed2cd3b25680fd3fe837596c949f22ab1",
+        "idf_component.yml": "8e1ba94d6c918b8e396f3c6d43d658631cf1bcdf7ae4b21623709b7d4d2b2426",
+        "src/lua_module_environmental_sensor.c": "79966b3b1cb3d2c6b78de36cc36df74eaf9cfbd88cc0a58aa6ceeafa0385e3b1",
+        "src/lua_module_environmental_sensor.h": "62a9663bb49425e6bbbb626df221c9ab1261b6b7bdfbbd0dacd62db30126aef3",
+        "test/environmental_read.lua": "d4851f82101915347258092891b84401142c7e404c963eaa1cf50390731aacaa"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_ENVIRONMENTAL_SENSOR} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_environmental_sensor"
+      },
+      "locked_edge": {
+        "name": "lua_module_environmental_sensor",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_environmental_sensor",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_ENVIRONMENTAL_SENSOR} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_fuel_gauge",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_fuel_gauge",
+      "files": {
+        "CMakeLists.txt": "1b07b2a81841a6e12fc589126fca551dfa39cd6db0646f802740972b48a2cf1b",
+        "README.md": "c1d142e294dce44118d6ae7e585099ab4a51af0453a34edb01ad9fc18f4a3801",
+        "idf_component.yml": "d5344ab43c31db6f331c101f25dc4d58ed58571bd6f531a24f27fd7d810e6c73",
+        "lib/lib_fuel_gauge.lua": "26c4385494c71391a2f98c96f32f97f8237de3cf6bf783bcc3b4192ef110b456",
+        "lib/lib_fuel_gauge.md": "cf3c238e4489012d889c9f2f38bf01754112f3054a5963c1eed3d664a2be11c3",
+        "test/fuel_gauge_read.lua": "f18137bb06e238f02898e4e339b9bbd2abc2f41203265341c310af5a459831ae"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_FUEL_GAUGE} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_fuel_gauge"
+      },
+      "locked_edge": {
+        "name": "lua_module_fuel_gauge",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_fuel_gauge",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_FUEL_GAUGE} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_knob",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_knob",
+      "files": {
+        "CMakeLists.txt": "13700adba3148888235e86bba712c3ac5a0c5d5d768ab9988ba483c16dda6976",
+        "README.md": "c6636d45660a2a9450f1fa45012161504229227ef432088909eeeb335b62c9b2",
+        "idf_component.yml": "062ea810bc34598725a3f1b19bbfebad8a01e07627b7f1fb7f5d31fa6c4549f3",
+        "src/lua_module_knob.c": "f9ba8b7f77191da13a417780739c73a762cf8bee8040530a36e72b87cf878000",
+        "src/lua_module_knob.h": "7c13cbdaec6491694f3cdce570f1b4a9036f9475ce7b6159bad06352ed1b8935",
+        "test/knob_events.lua": "68dd4da3eafb420ba94012d051d65a3bd8bf911534e0583dcdfd062836d7a5ba"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_KNOB} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_knob"
+      },
+      "locked_edge": {
+        "name": "lua_module_knob",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_knob",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_KNOB} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_lcd",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_lcd",
+      "files": {
+        "CMakeLists.txt": "d11a31342854a2e0dc9ccb7e2ec4a5d7a0bd60829f44ab7908fb4b951c517096",
+        "README.md": "311b4a6325fab01b1fed51422b276a161e00a0902c35ff8e69fcc8857a529f16",
+        "idf_component.yml": "078407c976f3bcdfe993a4b6163f50d114918d97525df466022b666ea8916d19",
+        "src/lua_module_lcd.c": "0da33c317f3612de474504c2d3d7f0ee6d8e4a9b69061ab24826bf1267d88fd7",
+        "src/lua_module_lcd.h": "fe31d86c0dd1d55d8f05e82d7f7f96a731874b393eb342682c8fa6b57598905a"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_LCD} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_lcd"
+      },
+      "locked_edge": {
+        "name": "lua_module_lcd",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_lcd",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_LCD} == True"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lua_module_sci",
+      "relative": "third-party/esp-claw/components/lua_modules/lua_module_sci",
+      "files": {
+        "CMakeLists.txt": "8f2cea65314863dd15febe7a082cb5b438585fe13c214d53d67dd0fe61f48926",
+        "README.md": "8fe148ab3697297671ee1cd2256d37973a1b5cf0ca52c8eb689bad6675a4b8c9",
+        "include/lua_module_sci.h": "a7dd767a5d04cf4439d4e66fbb961aab92778369e73979e12753ba4332922567",
+        "src/lua_module_sci.c": "486409d71b79adfeb4e1aeddbb76ac4461f54fc1163d4da00397433935073e80",
+        "test/sci_probe.lua": "348a23fb7647cdb92d0424a02c8a433b1c8df40c576fdfe1b8e736579afad08d",
+        "test/sci_read.lua": "c8b4b082d62146b404d14c33fb33732958883b47b08427e1e19b2229637542d1"
+      },
+      "declaration": {
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_SCI} == True"
+          }
+        ],
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_sci"
+      },
+      "locked_edge": {
+        "name": "lua_module_sci",
+        "path": "../../third-party/esp-claw/components/lua_modules/lua_module_sci",
+        "rules": [
+          {
+            "if": "$CONFIG{APP_CLAW_CAP_LUA} == True"
+          },
+          {
+            "if": "$CONFIG{APP_CLAW_LUA_MODULE_SCI} == True"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 -- App release state machine; filesystem operations are isolated in a backend.
 local installer = require("core.app_installer")
 local errors = require("core.errors")
+local manifest = require("core.manifest")
 local M = {}
 local function fail(code, message) return nil, errors.new(code, message) end
 function M.new(backend)
@@ -15,7 +16,7 @@ function M.new(backend)
         state = state or {}
         if state.pending_version then return fail("E_BUSY", "App already has a pending release") end
         if state.active_version then
-            local comparison = require("core.manifest").compare_semver(version, state.active_version)
+            local comparison = manifest.compare_semver(version, state.active_version)
             if not comparison or comparison <= 0 then
                 return fail("E_APP_VERSION", "App update must advance the version")
             end
@@ -62,6 +63,27 @@ function M.new(backend)
         local saved, save_err = backend.write_state(id, { active_version = fallback })
         if not saved then return nil, save_err end
         return fallback or true
+    end
+    function self.uninstall(id, before_remove)
+        if not manifest.is_valid_app_id(id) then
+            return fail("E_INVALID_ARG", "App id required")
+        end
+        local state, state_err = backend.read_state(id)
+        if state_err then return nil, state_err end
+        if not state then return fail("E_NOT_FOUND", "App not installed") end
+        if state.pending_version and (state.active_version or state.previous_version) then
+            return fail("E_BUSY", "App has a pending update")
+        end
+        if type(backend.remove_app) ~= "function" then
+            return fail("E_UNSUPPORTED", "App uninstall is unavailable")
+        end
+        if before_remove then
+            local ready, stop_err = before_remove(id)
+            if not ready then return nil, stop_err end
+        end
+        local ok, err = backend.remove_app(id)
+        if not ok then return nil, err end
+        return { app_id = id, removed = true }
     end
     function self.active_version(id)
         local state, err = backend.read_state(id)

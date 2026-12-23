@@ -12,8 +12,10 @@
 
 - Patch 01–08 已集成到 Lua 源码，主机侧集成序列已通过；Go 版参考 OTA 服务由 GitHub Actions 运行测试。
 - 真机验收尚未完成。下一步是按 [Mosaico 真机验收清单](Mosaico-Patch01-08-Device-Checklist.md) 执行 C01–C10，记录固件、Runtime、设备日志和结果。
-- 在真机清单通过前，不要将 Patch 01–08 标记为设备验收完成，也不要开始新的功能 Patch。
+- 在真机清单通过前，不要将 Patch 01–08 标记为设备验收完成；用户明确要求的新功能另行开发和验收，不据此升级既有真机结论。
 - 分阶段记录、验证结果和限制见 [开发计划](Loom-OS-Development-Plan.md)。
+- Mosaico 现场开发状态、逐次执行记录及录像索引见 [开发进度与素材总览](copis/宣传计划/05-Mosaico实机纪录/开发进度与素材总览.md)。
+- IDEA 路线已完成首个显示所有者离线集成里程碑：独立 display profile 已接通 BSP Bridge → Board Manager → presenter baseline → Loom LVGL session，并通过 35 个显示适配器场景与一次真实 ESP-IDF app/partition-table 构建。该里程碑仍未接入完整 `cap_lua`、可写 storage、bootstrap、Launcher 或 Runtime 健康证明；未部署到设备。
 
 ## 能力概览
 
@@ -30,6 +32,10 @@
 ## 运行环境
 
 设备 Runtime 依赖固件提供 `storage`、`json`、`lvgl`、`board_manager`；使用 GPIO 的应用还需要 `gpio`。具体固件、屏幕和传感器能力以设备实测为准。
+
+新建、修改或打包前台 Lua App，请参阅 [Loom App 开发标准与计数器示例](system/agent/skills/loom_app_development/SKILL.md)。这份文档也是设备端 Agent 的只读技能 `loom_app_development`。
+
+Lua App 通过 [Loom 硬件接口](docs/lua-app-hardware.md) 使用宿主提供的能力，包括可选的板载 IMU 只读接口。
 
 主机侧集成测试使用 Lua 5.3；可使用 `texlua` 运行。参考 OTA 服务需要 Go 1.22 或更新版本。
 
@@ -55,6 +61,10 @@ texlua tests/settings_test.lua
 
 [开发日志配置与查询](server/README.md#开发版远程日志)：开发设备主动向 Go server 上传有上限的 App `print` 和 Runtime 错误，server 可按设备 ID 查询。该功能默认关闭，启用时须配置 HTTPS、令牌及设备网络适配器；设备端接入仍需真机验证。
 
+## Runtime 开机入口与 HTTP 控制
+
+[开机启动与远程控制说明](docs/runtime-control.md) 记录稳定 bootstrap 的固件启动接入、显式自启配置和带认证的模块白名单接口。配置默认关闭；代码更新不等于已向设备部署、已开机自启或已通过真实 HTTP 联调。触摸门槛仍保留，缺失设备能力返回 `E_UNSUPPORTED`。
+
 ## 系统设置
 
 启动器中的“设置”入口提供 Wi-Fi 状态与配网指引、深浅主题、亮度和音量。主题在 loom-os 内直接生效并保存；亮度、音量及系统内直接连接 Wi-Fi 需要固件提供设备适配接口，未接入时明确显示不可用。具体接口和真机验收项见[系统设置说明](SETTINGS.md)。
@@ -72,7 +82,7 @@ macOS 上可在仓库根目录运行 `./cofe` 阻止系统因空闲而休眠，�
 
 ## 已知限制与安全边界
 
-- 当前权限机制是 **App 能力授权**：系统根据 manifest 权限决定是否开放 API；它不是用户登录系统。仓库没有实现账号登录、OAuth、用户会话或 Token 管理。
+- Loom 前台 App 默认获得 [基础硬件能力](docs/lua-app-hardware.md)，不自动获得后台或系统管理权限。HTTP 远程控制的静态管理令牌也不等于账号登录、OAuth、用户会话或生产级令牌管理。
 - Network API 要求 HTTPS 和非阻塞设备适配器。没有适配器时会返回 `E_UNSUPPORTED`。
 - Agent、真实土壤湿度传感器和结构化 App 生成服务仍需接入经过验证的设备 Provider；未接入时不应返回假成功。
 - 参考 OTA 服务目前不含账号、签名、哈希、数据库状态或管理 API。正式部署前需补齐适合生产环境的发布认证与完整性验证。

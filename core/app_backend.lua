@@ -13,7 +13,9 @@ local function call(name, ...)
     local fn = storage[name]
     if type(fn) ~= "function" then return fail("storage." .. name .. " unavailable") end
     local ok, a, b = pcall(fn, ...)
-    if not ok or a == false then return fail("storage." .. name .. " failed", ok and b or a) end
+    if not ok or a == false or (a == nil and b ~= nil) then
+        return fail("storage." .. name .. " failed", ok and b or a)
+    end
     return a == nil and true or a, b
 end
 local function join(...) return storage.join_path(...) end
@@ -101,7 +103,7 @@ function M.validate_staging(stage, pkg)
     end
     for _, file in ipairs(pkg.files) do
         if file.path:match("%.lua$") then
-            local chunk, syntax_err = loadfile(join(stage, file.path), "t", {})
+            local chunk, syntax_err = require("core.app_installer").load_lua(join(stage, file.path), {})
             if not chunk then return nil, errors.new("E_LOAD", "invalid Lua file", { path = file.path, cause = syntax_err }) end
         end
     end
@@ -124,13 +126,36 @@ function M.discard_release(id, version)
     if not p then return nil, err end
     return M.remove_tree(join(app_root(p, id), "releases", version))
 end
+
+-- Remove an App's installed releases and its private data/logs. Callers must
+-- stop the foreground App and its services before invoking this operation.
+function M.remove_app(id)
+    if not manifest.is_valid_app_id(id) then return nil, errors.new("E_INVALID_ARG", "invalid App id") end
+    local p, err = roots()
+    if not p then return nil, err end
+    local root = app_root(p, id)
+    if not storage.exists(state_path(p, id)) then
+        return nil, errors.new("E_NOT_FOUND", "App not installed")
+    end
+    -- Keep the release discoverable if private storage cleanup fails.
+    for _, path in ipairs({join(p.logs, id), join(p.appdata, id), root}) do
+        local ok, remove_err = M.remove_tree(path)
+        if not ok then return nil, remove_err end
+        if storage.exists(path) then return fail("App cleanup incomplete", path) end
+    end
+    return true
+end
 function M.remove_tree(path)
+    if type(storage.remove_tree) == "function" then return call("remove_tree", path) end
     if not storage.exists(path) then return true end
     local entries, err = call("listdir", path)
-    if not entries then return call("remove", path) end
+    if type(entries) ~= "table" then return call("remove", path) end
     for _, entry in ipairs(entries) do
         local name = type(entry) == "table" and (entry.name or entry.filename) or entry
         if name and name ~= "." and name ~= ".." then
+            if type(name) ~= "string" or name == "" or name:find("[/\\%z]") then
+                return fail("invalid storage entry", path)
+            end
             local child = join(path, name)
             local ok = M.remove_tree(child)
             if not ok then return nil, errors.new("E_IO", "staging cleanup failed", { path = child }) end

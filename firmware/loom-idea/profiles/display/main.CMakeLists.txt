@@ -1,0 +1,8 @@
+idf_component_register(SRCS "main.c" "loom_rpc.c" "loom_platform_display.c"
+    INCLUDE_DIRS "." REQUIRES loom_control loom_display loom_storage loom_system_assets
+    loom_system_vfs lua_module_json lua_module_storage esp_iris
+    esp_mosaico_app_recovery esp_timer freertos lua_module_lvgl display_service
+    cap_lua esp_board_manager mosaico_bsp_bmgr_bridge)
+# The display profile now owns Board Manager -> NAND path resolution ->
+# presenter baseline -> read-only SYSTEM VFS -> cap_lua owner smoke path.
+# Full Launcher execution, Runtime verification and HEALTHY stay disabled.

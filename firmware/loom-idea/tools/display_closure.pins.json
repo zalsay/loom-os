@@ -1,0 +1,1589 @@
+{
+  "context": {
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/setup_battery_monitor.c": {
+      "bytes": 3405,
+      "sha256": "872b874929ffe7c5ce26a6a14e70ad47589e060828f1c327210795b33bff5fe7"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/setup_device.c": {
+      "bytes": 6360,
+      "sha256": "73f7820b30c74150ef1bea73b3242086187369981cee1d01b90fe47c387bd2d4"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/setup_imu.c": {
+      "bytes": 4442,
+      "sha256": "7a7586f1072a5adaf78f3e129281c24c3e4e747bbbbf606a51aec73d54bd15e9"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/setup_magnetometer.c": {
+      "bytes": 9164,
+      "sha256": "0a09634a30e4954cc55952d571ca7d513e86a744f1dc60ece03992030b66a2cd"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/setup_nand_flash.c": {
+      "bytes": 16509,
+      "sha256": "bad4d73887e86c9afd8e8b54db0d32014710ec2d362d19136371dc52ae188497"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/config/sdkconfig.h": {
+      "bytes": 89443,
+      "sha256": "d3915d2e25b02bbc5483eb64d9f79b3aa8ff848bd93350967fed96a2958297d0"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/config/sdkconfig.json": {
+      "bytes": 115296,
+      "sha256": "2abf95d09b90421fcb9b13ee7f0edd5fab373a69699ccdf173f0577829046985"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp-idf/app_claw/esp_board_device.c": {
+      "bytes": 25616,
+      "sha256": "8523f322a41e81afd948202b002fd90e3a11a86dc6ff2b318ef8c8bc44e3789b"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp-idf/app_claw/esp_board_periph.c": {
+      "bytes": 13337,
+      "sha256": "c101d7253116699800d1b8096d31d19697b173adffcb417201dc3e1b1c9306d0"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/project_description.json": {
+      "bytes": 1046513,
+      "sha256": "d6a47f6a3522d75da159dd346e02a2917f4b10948ac192d10aa0ccaa37f3ad60"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/dependencies.lock": {
+      "bytes": 64860,
+      "sha256": "6b6815f09c50c1cbc09dcf0470aa69d8b8a7e927347718a92be8dd4840cfa452"
+    },
+    "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/sdkconfig": {
+      "bytes": 183262,
+      "sha256": "853267b73ab5799d746804ffc8bc4260b1d43cdf4437ef4bf19541b8f5d506cc"
+    }
+  },
+  "graph": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/project_description.json",
+  "missing_sources": [
+    {
+      "component": "bootloader_support",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/bootloader_support_esp_err_codes.c"
+    },
+    {
+      "component": "efuse",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/efuse_esp_err_codes.c"
+    },
+    {
+      "component": "esp-tls",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp-tls_esp_err_codes.c"
+    },
+    {
+      "component": "esp_common",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp_common_esp_err_codes.c"
+    },
+    {
+      "component": "esp_http_client",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp_http_client_esp_err_codes.c"
+    },
+    {
+      "component": "esp_hw_support",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp_hw_support_esp_err_codes.c"
+    },
+    {
+      "component": "esp_netif",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp_netif_esp_err_codes.c"
+    },
+    {
+      "component": "esp_security",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/esp_security_esp_err_codes.c"
+    },
+    {
+      "component": "mbedtls",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/x509_crt_bundle.S"
+    },
+    {
+      "component": "spi_flash",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/spi_flash_esp_err_codes.c"
+    },
+    {
+      "component": "tcp_transport",
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/build/esp_err_codes/tcp_transport_esp_err_codes.c"
+    }
+  ],
+  "nodes": {
+    "bootloader": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/bootloader",
+      "sdk": true,
+      "tree": {
+        "bytes": 1760340,
+        "files": 136,
+        "sha256": "cc555658e4ff2ea7bfa84a057ae579d66b7ad62f182e52eed517b42da0b43c1f"
+      },
+      "version": null
+    },
+    "bootloader_support": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/bootloader_support",
+      "sdk": true,
+      "tree": {
+        "bytes": 666894,
+        "files": 141,
+        "sha256": "a74cdd818df8c790295d66d533f0cbc924d47c59ef7a33e4962ab320c8410702"
+      },
+      "version": null
+    },
+    "cap_lua": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_capabilities/cap_lua",
+      "sdk": false,
+      "tree": {
+        "bytes": 134762,
+        "files": 11,
+        "sha256": "36d1c58f767731f4b6fa52dc7594aaace9cedf849a4634992c45b472492be44e"
+      },
+      "version": "*"
+    },
+    "claw_cap": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_cap",
+      "sdk": false,
+      "tree": {
+        "bytes": 67199,
+        "files": 3,
+        "sha256": "504cc25ffbd702d85e771e2ecfbf2bedca807b6fbbe4c1f4f0ebad155187fac4"
+      },
+      "version": "*"
+    },
+    "claw_core": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_core",
+      "sdk": false,
+      "tree": {
+        "bytes": 323967,
+        "files": 42,
+        "sha256": "918867156e373af53d959310da0f6f936425cfcbb707a6299b22401a8230cb18"
+      },
+      "version": "*"
+    },
+    "claw_event_router": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_event_router",
+      "sdk": false,
+      "tree": {
+        "bytes": 130132,
+        "files": 12,
+        "sha256": "2d588973b4b8b04be1869c2037e32ec4b4ef50d723c759d3cff9332225dc64f9"
+      },
+      "version": "*"
+    },
+    "claw_hw_registry": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/common/claw_hw_registry",
+      "sdk": false,
+      "tree": {
+        "bytes": 21071,
+        "files": 3,
+        "sha256": "0151150b1bef015267596afdc8431bc6636a6fa53192f5e233322aa155115ada"
+      },
+      "version": "*"
+    },
+    "claw_manager": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_manager",
+      "sdk": false,
+      "tree": {
+        "bytes": 188905,
+        "files": 14,
+        "sha256": "a8f421e5656283ceb9d92215e339c885b328129c33fb7ef6478fcb2df294db44"
+      },
+      "version": "*"
+    },
+    "claw_skill": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_skill",
+      "sdk": false,
+      "tree": {
+        "bytes": 73948,
+        "files": 11,
+        "sha256": "1f207243db1b2d753bc923f83a6b65d3a4200fa8db9460ce8c29583a6dde7720"
+      },
+      "version": "*"
+    },
+    "claw_utils": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/claw_modules/claw_utils",
+      "sdk": false,
+      "tree": {
+        "bytes": 6277,
+        "files": 8,
+        "sha256": "a1aebfe9fa684840f5100c087f41be1e2b3814c250b4c102845991ae669c10aa"
+      },
+      "version": "*"
+    },
+    "console": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/console",
+      "sdk": true,
+      "tree": {
+        "bytes": 364112,
+        "files": 50,
+        "sha256": "b23f6195d56e0d639719d7fa2a941917dca828b8b0f24c742c2af046f8c3af79"
+      },
+      "version": null
+    },
+    "cxx": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/cxx",
+      "sdk": true,
+      "tree": {
+        "bytes": 53341,
+        "files": 41,
+        "sha256": "0234a12b6c0d56b1c78596fbb7608158569e32f6432048f4caa2ceb753432d21"
+      },
+      "version": null
+    },
+    "display_service": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/components/display_service",
+      "sdk": false,
+      "tree": {
+        "bytes": 129375,
+        "files": 15,
+        "sha256": "a3caef637b1d66b6ab526f8d821a9d9a2d0d0abff361b201d33b43cd1353af0c"
+      },
+      "version": "*"
+    },
+    "driver": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/driver",
+      "sdk": true,
+      "tree": {
+        "bytes": 610343,
+        "files": 82,
+        "sha256": "cf147975e0281c103366878796e33f37031ca0bcaca50a4ac888b163352690d5"
+      },
+      "version": null
+    },
+    "efuse": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/efuse",
+      "sdk": true,
+      "tree": {
+        "bytes": 2124593,
+        "files": 178,
+        "sha256": "d90d717ca901d299861d266635e4681ed394f04fb0a5ceaac7b9a8deeeab6004"
+      },
+      "version": null
+    },
+    "esp-mosaico-bsp": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/esp-mosaico-bsp",
+      "sdk": false,
+      "tree": {
+        "bytes": 119569,
+        "files": 24,
+        "sha256": "ad4e08c8ced6e25abb27991403372b481ef5134b835f14d1da093c14a0709327"
+      },
+      "version": "0.2.0"
+    },
+    "esp-tls": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp-tls",
+      "sdk": true,
+      "tree": {
+        "bytes": 225746,
+        "files": 27,
+        "sha256": "0b92c74342c5c25239a988c8bd18ad15193fc3ba7aab98b4fe50a9514e811fc0"
+      },
+      "version": null
+    },
+    "esp_adc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_adc",
+      "sdk": true,
+      "tree": {
+        "bytes": 292893,
+        "files": 72,
+        "sha256": "4cb21311d4014cf0ac861ea0af5e75c4fb285d9e95b3a66df05410728c94262b"
+      },
+      "version": null
+    },
+    "esp_app_format": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_app_format",
+      "sdk": true,
+      "tree": {
+        "bytes": 17270,
+        "files": 11,
+        "sha256": "d5328de58442cceba26ddc08c50f1e60c6c3e0457b7af0acc494222e87aab1ed"
+      },
+      "version": null
+    },
+    "esp_blockdev": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_blockdev",
+      "sdk": true,
+      "tree": {
+        "bytes": 42797,
+        "files": 6,
+        "sha256": "da780bedf0bcdcc4f2abe89e5c73413ea33492433056409f92e815cb91a66a9a"
+      },
+      "version": null
+    },
+    "esp_bootloader_format": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_bootloader_format",
+      "sdk": true,
+      "tree": {
+        "bytes": 6705,
+        "files": 11,
+        "sha256": "52be7d1c04bcbb0636cc254866bf990418f72b66c93e36e88de1df51bf4116dd"
+      },
+      "version": null
+    },
+    "esp_common": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_common",
+      "sdk": true,
+      "tree": {
+        "bytes": 102615,
+        "files": 43,
+        "sha256": "fefc008d7d1abf780a5c493aa37edb4c9afaf619a14a3577f62575d55c5e6968"
+      },
+      "version": null
+    },
+    "esp_driver_ana_cmpr": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_ana_cmpr",
+      "sdk": true,
+      "tree": {
+        "bytes": 123016,
+        "files": 25,
+        "sha256": "8e470b4356a67694b6e4bff2355f5be05a04badfc1453efac473d4a0b01b3446"
+      },
+      "version": null
+    },
+    "esp_driver_bitscrambler": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_bitscrambler",
+      "sdk": true,
+      "tree": {
+        "bytes": 57897,
+        "files": 31,
+        "sha256": "5d1229e7f633b5f203b7a4a0d7a96b8670ff5b6c969844fa6b9a6ad94b740de3"
+      },
+      "version": null
+    },
+    "esp_driver_cam": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_cam",
+      "sdk": true,
+      "tree": {
+        "bytes": 185463,
+        "files": 64,
+        "sha256": "4ec730a6356a8e413df4c3ac30fcee86fc51b2a99a3931c633b028d5bd8f58f2"
+      },
+      "version": null
+    },
+    "esp_driver_dac": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_dac",
+      "sdk": true,
+      "tree": {
+        "bytes": 124389,
+        "files": 26,
+        "sha256": "843e54e4acd2ef3e9e5f2b1ddd626ebc2426583d52716a9d4209cd1992ff5560"
+      },
+      "version": null
+    },
+    "esp_driver_dma": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_dma",
+      "sdk": true,
+      "tree": {
+        "bytes": 708036,
+        "files": 93,
+        "sha256": "77b095af36f9cb0639554aaf6d680de75efa828a39db0299e3c7900a96235777"
+      },
+      "version": null
+    },
+    "esp_driver_gpio": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_gpio",
+      "sdk": true,
+      "tree": {
+        "bytes": 265225,
+        "files": 47,
+        "sha256": "fde0ab5d26243935c4edcd9f37df643b1ea8cc5176afbc19ac1410773de9049c"
+      },
+      "version": null
+    },
+    "esp_driver_i2c": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_i2c",
+      "sdk": true,
+      "tree": {
+        "bytes": 245948,
+        "files": 32,
+        "sha256": "26d899d56bcb592c729787d38422dbc0ba37d24126a9dc15ac35a0c893951e60"
+      },
+      "version": null
+    },
+    "esp_driver_i2s": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_i2s",
+      "sdk": true,
+      "tree": {
+        "bytes": 485234,
+        "files": 66,
+        "sha256": "9a0730f6555a7c6d475dc6f85beb65bac6c7e59867383be696cda78ff625384e"
+      },
+      "version": null
+    },
+    "esp_driver_isp": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_isp",
+      "sdk": true,
+      "tree": {
+        "bytes": 4396582,
+        "files": 61,
+        "sha256": "fe69d9a247f40f1da2c3771c0f0e994edad61ba119a623dc8e387f1302ba9b8e"
+      },
+      "version": null
+    },
+    "esp_driver_jpeg": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_jpeg",
+      "sdk": true,
+      "tree": {
+        "bytes": 1182022,
+        "files": 37,
+        "sha256": "bf8ea2c7ac3122edd9e6652c6b798d565dfaf55ce475b73d38963474388ddfa8"
+      },
+      "version": null
+    },
+    "esp_driver_ledc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_ledc",
+      "sdk": true,
+      "tree": {
+        "bytes": 267423,
+        "files": 32,
+        "sha256": "dc434abe6464f5856452615d907a1f32f1757e0e3e57db1f5e05a1202d4d6b89"
+      },
+      "version": null
+    },
+    "esp_driver_mcpwm": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_mcpwm",
+      "sdk": true,
+      "tree": {
+        "bytes": 382461,
+        "files": 56,
+        "sha256": "4701d245ce94125a0b20ea11fe0daace72ada7c7e797524328528ed6db95d505"
+      },
+      "version": null
+    },
+    "esp_driver_parlio": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_parlio",
+      "sdk": true,
+      "tree": {
+        "bytes": 272066,
+        "files": 45,
+        "sha256": "cfaa6bde96f969b886bf14d7355c19e72b73685811655f94e877aed76c0604b4"
+      },
+      "version": null
+    },
+    "esp_driver_pcnt": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_pcnt",
+      "sdk": true,
+      "tree": {
+        "bytes": 132141,
+        "files": 21,
+        "sha256": "1cba1fb5fd65668f2a891e2470b241f8cfe41f8e6119ceae9a731f040c3ec7f5"
+      },
+      "version": null
+    },
+    "esp_driver_ppa": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_ppa",
+      "sdk": true,
+      "tree": {
+        "bytes": 174230,
+        "files": 24,
+        "sha256": "fdc16f4c3a38fd790a8505fb6abb7741c3de785a0bcfcd7f628fd66790cbb309"
+      },
+      "version": null
+    },
+    "esp_driver_rmt": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_rmt",
+      "sdk": true,
+      "tree": {
+        "bytes": 299979,
+        "files": 48,
+        "sha256": "ab3f426cecf2ad6e7777c273e372f2a1b9be53ab0394ec9421963581de9f6cf4"
+      },
+      "version": null
+    },
+    "esp_driver_sd_intf": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_sd_intf",
+      "sdk": true,
+      "tree": {
+        "bytes": 13628,
+        "files": 6,
+        "sha256": "5e40440fae00a5da4386c8b582c2b261eed6b18c795d1ed8032acad24d504d9e"
+      },
+      "version": null
+    },
+    "esp_driver_sdm": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_sdm",
+      "sdk": true,
+      "tree": {
+        "bytes": 48493,
+        "files": 27,
+        "sha256": "a75a4661d7cfa3c57afd7743eb491190f0e10935235ac5af7a786acca03bc2de"
+      },
+      "version": null
+    },
+    "esp_driver_sdmmc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_sdmmc",
+      "sdk": true,
+      "tree": {
+        "bytes": 230491,
+        "files": 54,
+        "sha256": "e5c52e335e65b78a763d392e640eeb086b25be87a133adffd6fd099ac74df0d5"
+      },
+      "version": null
+    },
+    "esp_driver_sdspi": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_sdspi",
+      "sdk": true,
+      "tree": {
+        "bytes": 92892,
+        "files": 30,
+        "sha256": "2ce47e811cd08ca4dfac58b7b758e9e57b77e3e81ab7a4a6d74085ad53cee9e2"
+      },
+      "version": null
+    },
+    "esp_driver_spi": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_spi",
+      "sdk": true,
+      "tree": {
+        "bytes": 650826,
+        "files": 84,
+        "sha256": "38eed3f64c17940ba4ed8277d974f91d9f27df2e5156d4c535effba5f1b474a0"
+      },
+      "version": null
+    },
+    "esp_driver_uart": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_uart",
+      "sdk": true,
+      "tree": {
+        "bytes": 423317,
+        "files": 62,
+        "sha256": "8745fd06ea326161a8f37c80119f9d2edb1ea1fc3889057c8ff01dd94b21abe6"
+      },
+      "version": null
+    },
+    "esp_driver_usb_serial_jtag": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_driver_usb_serial_jtag",
+      "sdk": true,
+      "tree": {
+        "bytes": 84473,
+        "files": 27,
+        "sha256": "3731119c56980aae916a48e76b32d6fdb451b4e84815dd76c21e004695077247"
+      },
+      "version": null
+    },
+    "esp_event": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_event",
+      "sdk": true,
+      "tree": {
+        "bytes": 216478,
+        "files": 36,
+        "sha256": "2d384da7e79b7716928e3f9102d396201b1839da240bf9b6808902e93bfbc4d4"
+      },
+      "version": null
+    },
+    "esp_hal_ana_cmpr": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_ana_cmpr",
+      "sdk": true,
+      "tree": {
+        "bytes": 77866,
+        "files": 18,
+        "sha256": "9bc9649d538a5cb38291ea9de2d80d285a79707dde2ecbc16c7a107d430efeae"
+      },
+      "version": null
+    },
+    "esp_hal_ana_conv": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_ana_conv",
+      "sdk": true,
+      "tree": {
+        "bytes": 656982,
+        "files": 84,
+        "sha256": "738288236b7311264f4d066d1490c0ce1d46b5b0d9ee714e861e354aa38681b6"
+      },
+      "version": null
+    },
+    "esp_hal_cam": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_cam",
+      "sdk": true,
+      "tree": {
+        "bytes": 232755,
+        "files": 28,
+        "sha256": "6607aa652d5f77dc46aee5b3d361ff57f25666256501953cb9b5ec71755915b0"
+      },
+      "version": null
+    },
+    "esp_hal_clock": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_clock",
+      "sdk": true,
+      "tree": {
+        "bytes": 509917,
+        "files": 54,
+        "sha256": "b691438762ac2df5863ef725f9b8baf48453d845639375161e6b65e5543ba62c"
+      },
+      "version": null
+    },
+    "esp_hal_debug_assist": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_debug_assist",
+      "sdk": true,
+      "tree": {
+        "bytes": 151550,
+        "files": 30,
+        "sha256": "599406294865a72ba1bfd936fd2139705645aaff0ce1b411d9fb82ac1832f500"
+      },
+      "version": null
+    },
+    "esp_hal_dma": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_dma",
+      "sdk": true,
+      "tree": {
+        "bytes": 563666,
+        "files": 75,
+        "sha256": "44cc9eb8dd050f77f5d86b0933573809c741c1a475b328db48c6281c621a5ee8"
+      },
+      "version": null
+    },
+    "esp_hal_gpio": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_gpio",
+      "sdk": true,
+      "tree": {
+        "bytes": 717995,
+        "files": 175,
+        "sha256": "8ea5b4498f202cf2458190686a847a61ad9bcc2ba6fd62bb1ccebdb795cfe8c8"
+      },
+      "version": null
+    },
+    "esp_hal_gpspi": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_gpspi",
+      "sdk": true,
+      "tree": {
+        "bytes": 802725,
+        "files": 56,
+        "sha256": "d2243dea61d7f4a9ad68db1a72b8ed191db5c67c1a60cdb23b221bbb28d7f9ec"
+      },
+      "version": null
+    },
+    "esp_hal_i2c": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_i2c",
+      "sdk": true,
+      "tree": {
+        "bytes": 562197,
+        "files": 42,
+        "sha256": "b32b6ff3064ba8dc01f50a2e77a7e143a2a14a614550157b5b2c8417fd214e87"
+      },
+      "version": null
+    },
+    "esp_hal_i2s": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_i2s",
+      "sdk": true,
+      "tree": {
+        "bytes": 590330,
+        "files": 33,
+        "sha256": "9f094254980fb2f872592da3bbc3bbb61b63cf10a3c4a144f35374b74a34b1c1"
+      },
+      "version": null
+    },
+    "esp_hal_jpeg": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_jpeg",
+      "sdk": true,
+      "tree": {
+        "bytes": 61607,
+        "files": 11,
+        "sha256": "87efa5014547484d5ae6eaac8dbcdafe8f29f5aa1db4262bc299414df9a2851c"
+      },
+      "version": null
+    },
+    "esp_hal_lcd": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_lcd",
+      "sdk": true,
+      "tree": {
+        "bytes": 191634,
+        "files": 23,
+        "sha256": "c2bd94f16539448b24a6688ee1531bb17d114426f36071e36dac3c6c76f08b9d"
+      },
+      "version": null
+    },
+    "esp_hal_ledc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_ledc",
+      "sdk": true,
+      "tree": {
+        "bytes": 414724,
+        "files": 33,
+        "sha256": "93e4ffc4ff0d0339bb7c8d0bf627c7c103618d6556e8c82f7e0bb00bac40d947"
+      },
+      "version": null
+    },
+    "esp_hal_mcpwm": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_mcpwm",
+      "sdk": true,
+      "tree": {
+        "bytes": 580437,
+        "files": 24,
+        "sha256": "ac8b4c3e26fa2cd1bef362bffd08a0194ed45281bdaf7f20948d338df08764c8"
+      },
+      "version": null
+    },
+    "esp_hal_mspi": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_mspi",
+      "sdk": true,
+      "tree": {
+        "bytes": 933337,
+        "files": 102,
+        "sha256": "b45c7abeb413512aae7f48f41ec6c2b32583157b962ef6ceb9e0302d1f2a0064"
+      },
+      "version": null
+    },
+    "esp_hal_parlio": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_parlio",
+      "sdk": true,
+      "tree": {
+        "bytes": 174146,
+        "files": 20,
+        "sha256": "1c71d5181aa2949c69550aa28da9b8ddd7fe9b860ffee8abde1b59f8c98bebc8"
+      },
+      "version": null
+    },
+    "esp_hal_pcnt": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_pcnt",
+      "sdk": true,
+      "tree": {
+        "bytes": 181394,
+        "files": 26,
+        "sha256": "a525cd9098bb3d732188f01f85e43ccab775ec100cf7e6f2ef4b4378b09cd120"
+      },
+      "version": null
+    },
+    "esp_hal_pmu": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_pmu",
+      "sdk": true,
+      "tree": {
+        "bytes": 391664,
+        "files": 76,
+        "sha256": "2c45af2e50fa8dcdcb891aba37e63102482f54d9203f3f8d1b6a16c310692fa3"
+      },
+      "version": null
+    },
+    "esp_hal_ppa": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_ppa",
+      "sdk": true,
+      "tree": {
+        "bytes": 99855,
+        "files": 7,
+        "sha256": "75f6463c139030e7a27e77019097c3d1b78f0a247e94ed46ca960aeda3c8b915"
+      },
+      "version": null
+    },
+    "esp_hal_regi2c": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_regi2c",
+      "sdk": true,
+      "tree": {
+        "bytes": 110277,
+        "files": 41,
+        "sha256": "25ac4eeeeaf4c80a4d2a95ab3d82a61af142cb77cedd6c4a52d84e72a04fd0ec"
+      },
+      "version": null
+    },
+    "esp_hal_rmt": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_rmt",
+      "sdk": true,
+      "tree": {
+        "bytes": 282207,
+        "files": 28,
+        "sha256": "8b4dbd4e73eefdb61a0253118f91418ce2a2c1f45c4d932eca6a31779e79a11a"
+      },
+      "version": null
+    },
+    "esp_hal_rtc_timer": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_rtc_timer",
+      "sdk": true,
+      "tree": {
+        "bytes": 52974,
+        "files": 25,
+        "sha256": "22fb4a15668e0faf752f00f89b7ac15a72bcadf116a62a675d87f14703648f9a"
+      },
+      "version": null
+    },
+    "esp_hal_sd": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_sd",
+      "sdk": true,
+      "tree": {
+        "bytes": 234657,
+        "files": 34,
+        "sha256": "d7b6e9f5db7fb2833b3c9e31af66d8d8eac66f594c8a92aa081d94d6a809626e"
+      },
+      "version": null
+    },
+    "esp_hal_security": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_security",
+      "sdk": true,
+      "tree": {
+        "bytes": 1649068,
+        "files": 241,
+        "sha256": "c48caf8fe47ad842362bd8fd82bc3d27ce2be457728e634475f88945f205fea9"
+      },
+      "version": null
+    },
+    "esp_hal_systimer": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_systimer",
+      "sdk": true,
+      "tree": {
+        "bytes": 129637,
+        "files": 39,
+        "sha256": "f83355e105e907ef339b50d1b2a09fb6e594ba1e5102f55ed96f157cf72c6efd"
+      },
+      "version": null
+    },
+    "esp_hal_timg": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_timg",
+      "sdk": true,
+      "tree": {
+        "bytes": 186977,
+        "files": 46,
+        "sha256": "1b72f64965f062ea1954acceaaa03508807b1ea73c0a6af96f6a81b3db34b354"
+      },
+      "version": null
+    },
+    "esp_hal_touch_sens": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_touch_sens",
+      "sdk": true,
+      "tree": {
+        "bytes": 393824,
+        "files": 33,
+        "sha256": "f79361b94f2e5004bcf1dfaac52758bffa611f06d7ef53009028f3d23353b994"
+      },
+      "version": null
+    },
+    "esp_hal_twai": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_twai",
+      "sdk": true,
+      "tree": {
+        "bytes": 441753,
+        "files": 33,
+        "sha256": "abc192fe6647b806c688d3660d128299b5d9e1047c7818aca7eaaf0280976c5f"
+      },
+      "version": null
+    },
+    "esp_hal_uart": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_uart",
+      "sdk": true,
+      "tree": {
+        "bytes": 735489,
+        "files": 48,
+        "sha256": "82682f718c6fabf1d79b326db791c7eb8c791e0f33fa25f8c8f3aeb3e9f87a4a"
+      },
+      "version": null
+    },
+    "esp_hal_usb": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_usb",
+      "sdk": true,
+      "tree": {
+        "bytes": 417924,
+        "files": 40,
+        "sha256": "4ffa3fbf9fbd526e8dd0888583f864464c34939307a939937ced71f848569ff1"
+      },
+      "version": null
+    },
+    "esp_hal_wdt": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hal_wdt",
+      "sdk": true,
+      "tree": {
+        "bytes": 349042,
+        "files": 79,
+        "sha256": "e3bd24b93b5e71ebaad0ee8294ef077f92a025e213c3402a742d02782276b1a9"
+      },
+      "version": null
+    },
+    "esp_http_client": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_http_client",
+      "sdk": true,
+      "tree": {
+        "bytes": 203302,
+        "files": 21,
+        "sha256": "6263a7374793e12233d1c7c442fe64fffeae95c0aee55fdeba74fa260b55d6f1"
+      },
+      "version": null
+    },
+    "esp_hw_support": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_hw_support",
+      "sdk": true,
+      "tree": {
+        "bytes": 4515619,
+        "files": 744,
+        "sha256": "a56c2bbd3f45fe29ec5a5aa78bee7e03ef0282ee1450f9781167fe8cc96427ae"
+      },
+      "version": null
+    },
+    "esp_lcd": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_lcd",
+      "sdk": true,
+      "tree": {
+        "bytes": 1642240,
+        "files": 129,
+        "sha256": "d0d4371f74f560aff98670ebbafc0a23c8257a5c8cde1ba65b731b50517e743b"
+      },
+      "version": null
+    },
+    "esp_libc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_libc",
+      "sdk": true,
+      "tree": {
+        "bytes": 585438,
+        "files": 121,
+        "sha256": "d10bf0831f0727b80de03ea366d05e7c80359f3853576165b12bd415d8fcb87b"
+      },
+      "version": null
+    },
+    "esp_lvgl_present": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/components/esp_lvgl_present",
+      "sdk": false,
+      "tree": {
+        "bytes": 57630,
+        "files": 10,
+        "sha256": "b36b32bf3e74e353be44386e0e9ec84c4cdc73d4e35cc68c26c0ddc0dd888a7c"
+      },
+      "version": "0.7.1"
+    },
+    "esp_mm": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_mm",
+      "sdk": true,
+      "tree": {
+        "bytes": 135690,
+        "files": 61,
+        "sha256": "8a3ba8a594d77ddd418ffc70e436fba33c71f22b0fec9278c127a2ebd522ae17"
+      },
+      "version": null
+    },
+    "esp_netif": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_netif",
+      "sdk": true,
+      "tree": {
+        "bytes": 442398,
+        "files": 56,
+        "sha256": "425a7d3b7eda4c53c4560b3bed91d4126a87395c6b21d0e4e261545c01fe5f28"
+      },
+      "version": null
+    },
+    "esp_netif_stack": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_netif_stack",
+      "sdk": true,
+      "tree": {
+        "bytes": 892,
+        "files": 2,
+        "sha256": "c3b149b8f5269d2d74f0bf8d1692ce3f0d42b805f97f8956af10c64532790dfc"
+      },
+      "version": null
+    },
+    "esp_partition": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_partition",
+      "sdk": true,
+      "tree": {
+        "bytes": 225206,
+        "files": 39,
+        "sha256": "efe126093023184e0db1e0a218b4239731effeb85b8b4c89468d7117313fdfe6"
+      },
+      "version": null
+    },
+    "esp_pm": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_pm",
+      "sdk": true,
+      "tree": {
+        "bytes": 166469,
+        "files": 39,
+        "sha256": "9d795b4f6877675008aa018eff34eb37c0f6c8489dafc2f75328b7732e6bf1f9"
+      },
+      "version": null
+    },
+    "esp_psram": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_psram",
+      "sdk": true,
+      "tree": {
+        "bytes": 360260,
+        "files": 72,
+        "sha256": "4f6796ae5c98f5d201283f3f25e61ffe43f8d1a41db802f6f15dd49652fe4dbf"
+      },
+      "version": null
+    },
+    "esp_ringbuf": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_ringbuf",
+      "sdk": true,
+      "tree": {
+        "bytes": 176889,
+        "files": 17,
+        "sha256": "07d433f47da2855de21405fa24d116b1701ef394f79d32983fa928bf697ad086"
+      },
+      "version": null
+    },
+    "esp_rom": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_rom",
+      "sdk": true,
+      "tree": {
+        "bytes": 2984339,
+        "files": 556,
+        "sha256": "ef8bd5021ea8d2beffecbf5aec834e6eced55fbb332b69126292f0446b82eebf"
+      },
+      "version": null
+    },
+    "esp_security": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_security",
+      "sdk": true,
+      "tree": {
+        "bytes": 548631,
+        "files": 79,
+        "sha256": "bdedddb81d225ae1e6b09e36c37372f79f8cd8652edb995ecba28151dba48c45"
+      },
+      "version": null
+    },
+    "esp_stdio": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_stdio",
+      "sdk": true,
+      "tree": {
+        "bytes": 49611,
+        "files": 24,
+        "sha256": "840e47442d8e5b732c31dc3d9086cd12f00ed845e0cc1b3900091cd4ecb52b65"
+      },
+      "version": null
+    },
+    "esp_system": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_system",
+      "sdk": true,
+      "tree": {
+        "bytes": 1299533,
+        "files": 322,
+        "sha256": "f04e797edc7f3889e965ae5705cd24f8e26e3e100ff59c8604573cf6807dd619"
+      },
+      "version": null
+    },
+    "esp_timer": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_timer",
+      "sdk": true,
+      "tree": {
+        "bytes": 202742,
+        "files": 60,
+        "sha256": "54390ffc33aac872ec0e3a77102062f36477b6ee28d9f3d3b54447db086b13e0"
+      },
+      "version": null
+    },
+    "esp_usb_cdc_rom_console": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esp_usb_cdc_rom_console",
+      "sdk": true,
+      "tree": {
+        "bytes": 56022,
+        "files": 17,
+        "sha256": "0e5bbcbdd6ae4a252141153576755eda68381fd1391c29c42019da31e6fe6c38"
+      },
+      "version": null
+    },
+    "esp_video": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/common/esp_video",
+      "sdk": false,
+      "tree": {
+        "bytes": 182,
+        "files": 2,
+        "sha256": "132049fdc589249a1c463395ddc1b291e849958431e2f9e8b1f736130c3a79f9"
+      },
+      "version": null
+    },
+    "espressif__bmi270_sensor": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__bmi270_sensor",
+      "sdk": false,
+      "tree": {
+        "bytes": 143301997,
+        "files": 205,
+        "sha256": "79bdb6bffc8e0a7619e4a0cc631fbb2e8d1e1053d28063259f5b5da1334b007c"
+      },
+      "version": "0.4.1"
+    },
+    "espressif__bmm150": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__bmm150",
+      "sdk": false,
+      "tree": {
+        "bytes": 169887,
+        "files": 21,
+        "sha256": "1aca9f82d89d85da1e82f8705a5c68217895ae5ca66524dc11d62384fc950c88"
+      },
+      "version": "1.1.0"
+    },
+    "espressif__bq27220": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__bq27220",
+      "sdk": false,
+      "tree": {
+        "bytes": 93723,
+        "files": 24,
+        "sha256": "b326e9d56cc4182ded0a5eca8512124c71acd7197351b316732a97a6a6fba022"
+      },
+      "version": "0.1.3"
+    },
+    "espressif__button": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__button",
+      "sdk": false,
+      "tree": {
+        "bytes": 140155,
+        "files": 30,
+        "sha256": "a4661826bcaa09a42d810127444b61d619c440bd657466e386a008dc90d17942"
+      },
+      "version": "4.2.2"
+    },
+    "espressif__cjson": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__cjson",
+      "sdk": false,
+      "tree": {
+        "bytes": 1338415,
+        "files": 234,
+        "sha256": "da58b2f21729e36dbd184e7fb7c8aa96e3a026d509c45f2e03a216def5f4afdc"
+      },
+      "version": "1.7.19~2"
+    },
+    "espressif__cmake_utilities": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__cmake_utilities",
+      "sdk": false,
+      "tree": {
+        "bytes": 107244,
+        "files": 36,
+        "sha256": "5d700a303c77f53befcb7472f606cb9976c3d5f14bc0f4568ffd2e0977ba7337"
+      },
+      "version": null
+    },
+    "espressif__dhara": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__dhara",
+      "sdk": false,
+      "tree": {
+        "bytes": 102245,
+        "files": 23,
+        "sha256": "30496078175bbff03ffbd7df4270b4960c722d716c374b1c722475df154c1f78"
+      },
+      "version": "1.1.0"
+    },
+    "espressif__esp_board_manager": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_board_manager",
+      "sdk": false,
+      "tree": {
+        "bytes": 7107405,
+        "files": 546,
+        "sha256": "690aa9a770d42404d785817843a424cb224102d9374bb7b3eed7588679d40818"
+      },
+      "version": "0.6.2"
+    },
+    "espressif__esp_boards": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_boards",
+      "sdk": false,
+      "tree": {
+        "bytes": 147984,
+        "files": 72,
+        "sha256": "df6b70725d05887a38513b395c98067098c778fc1f7a67513e8070a6e30d75fa"
+      },
+      "version": "0.5.3~1"
+    },
+    "espressif__esp_cam_sensor": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_cam_sensor",
+      "sdk": false,
+      "tree": {
+        "bytes": 4388781,
+        "files": 437,
+        "sha256": "fb965baa07ee1a5a41b31ab571c9126b66c9ed478d73179ffd21dd0a906497a7"
+      },
+      "version": null
+    },
+    "espressif__esp_codec_dev": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_codec_dev",
+      "sdk": false,
+      "tree": {
+        "bytes": 810203,
+        "files": 99,
+        "sha256": "fcd83684b9290ab2fc4c01281866fd00a005fec3dffd75370e28680fd5f35dbe"
+      },
+      "version": "1.6.2"
+    },
+    "espressif__esp_display_present": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_display_present",
+      "sdk": false,
+      "tree": {
+        "bytes": 555057,
+        "files": 81,
+        "sha256": "c8d66a909abbb28b2bdcc0caa5a7c6e8c828b71b5e9c9cfeebaa9005c0760e76"
+      },
+      "version": "1.1.2"
+    },
+    "espressif__esp_lcd_co5300": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_lcd_co5300",
+      "sdk": false,
+      "tree": {
+        "bytes": 92574,
+        "files": 22,
+        "sha256": "88fd6003f5752652119a6a1550ead2302dd4cd187aba1675cd20de96ed4aa6fb"
+      },
+      "version": "2.2.0"
+    },
+    "espressif__esp_lcd_touch": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_lcd_touch",
+      "sdk": false,
+      "tree": {
+        "bytes": 37309,
+        "files": 8,
+        "sha256": "5d5fb0c3b314d34cadda28f4a9fb14474f443528ae1fa3e7ce28585256e5d3dd"
+      },
+      "version": "1.2.1"
+    },
+    "espressif__esp_lcd_touch_cst9220": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_lcd_touch_cst9220",
+      "sdk": false,
+      "tree": {
+        "bytes": 53076,
+        "files": 15,
+        "sha256": "46aa41cc82aa37f6eb64f2355b4fda95244fc97065cc14e0463f909a732243a8"
+      },
+      "version": "0.1.1"
+    },
+    "espressif__esp_lv_eaf_player": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_lv_eaf_player",
+      "sdk": false,
+      "tree": {
+        "bytes": 115095,
+        "files": 27,
+        "sha256": "a0d995d8150d1fca3eab00f9e4ffc3b1a32bf8d9c9cbd66fa2dffd4bb00ebba1"
+      },
+      "version": "0.3.0"
+    },
+    "espressif__esp_new_jpeg": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_new_jpeg",
+      "sdk": false,
+      "tree": {
+        "bytes": 39634310,
+        "files": 36,
+        "sha256": "8ef9dcb6a74063a55cd3a761cc8c11a026dde53cab20ee1b8eb3df01c0a03f38"
+      },
+      "version": "1.0.2"
+    },
+    "espressif__esp_sccb_intf": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_sccb_intf",
+      "sdk": false,
+      "tree": {
+        "bytes": 81776,
+        "files": 26,
+        "sha256": "a7f9a392a9c7f9d3c6d083a47207596542fe363d08f1a9745cbb6bf83654387a"
+      },
+      "version": null
+    },
+    "espressif__esp_tinyusb": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__esp_tinyusb",
+      "sdk": false,
+      "tree": {
+        "bytes": 4814802,
+        "files": 440,
+        "sha256": "12c4e316d43c381794fea3d89eca72c95e0115a445cd0d760e726528e8f5698f"
+      },
+      "version": "3.0.0"
+    },
+    "espressif__i2c_bus": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__i2c_bus",
+      "sdk": false,
+      "tree": {
+        "bytes": 134429,
+        "files": 20,
+        "sha256": "73fd35263dcc7b462f94477768f8dfa7b7012e31842ca32d23fb06aa6a4c6d05"
+      },
+      "version": "1.5.2"
+    },
+    "espressif__spi_nand_flash": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__spi_nand_flash",
+      "sdk": false,
+      "tree": {
+        "bytes": 374373,
+        "files": 63,
+        "sha256": "4c4af51aea60ec6122efe2a2c412a7d75410c5349e97adc85324dcab8ab27275"
+      },
+      "version": "1.4.4"
+    },
+    "espressif__usb": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__usb",
+      "sdk": false,
+      "tree": {
+        "bytes": 748803,
+        "files": 30,
+        "sha256": "63147ec52d739e982d4b8161fe873a5bfa6e00b6230c5acac8dfe9360902fbe3"
+      },
+      "version": null
+    },
+    "espressif__usb_host_uvc": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/espressif__usb_host_uvc",
+      "sdk": false,
+      "tree": {
+        "bytes": 1701193,
+        "files": 105,
+        "sha256": "01803b90d91bf2b0dbd21612c674d1643137340602ad5fca297b6ac76c69e201"
+      },
+      "version": null
+    },
+    "esptool_py": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/esptool_py",
+      "sdk": true,
+      "tree": {
+        "bytes": 72884,
+        "files": 12,
+        "sha256": "b06d6b3b1ee5a09f8d5dfc7af251913db9d3774b95c274aadde9a6dcb5b0fd7d"
+      },
+      "version": null
+    },
+    "fatfs": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/fatfs",
+      "sdk": true,
+      "tree": {
+        "bytes": 2851185,
+        "files": 130,
+        "sha256": "2aa13dd434c485341db115c546a30af2ae019a9355bd10d30f8c4d2638b7379c"
+      },
+      "version": null
+    },
+    "freertos": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/freertos",
+      "sdk": true,
+      "tree": {
+        "bytes": 3754441,
+        "files": 203,
+        "sha256": "984e91856330e4bc19f22783c929f4a5cf7adc301faf0b4ee8e6173813b64add"
+      },
+      "version": null
+    },
+    "gen_bmgr_codes": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/components/gen_bmgr_codes",
+      "sdk": false,
+      "tree": {
+        "bytes": 43296,
+        "files": 12,
+        "sha256": "745c4f8dac4865762a45541a55140cf7a634e5e0f2688cac4a094c5175d54afa"
+      },
+      "version": null
+    },
+    "georgik__lua": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/georgik__lua",
+      "sdk": false,
+      "tree": {
+        "bytes": 1748377,
+        "files": 117,
+        "sha256": "bf8b382a97b652b478266848cfbc37ae010b5a9ef1ab58c3272c30846abd5ddd"
+      },
+      "version": "5.5.0~7"
+    },
+    "hal": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/hal",
+      "sdk": true,
+      "tree": {
+        "bytes": 1233077,
+        "files": 223,
+        "sha256": "d9ef9a119d6b3e938542ad00ecbf71511dfe4d5fc128f8ca7ff72a87c922a645"
+      },
+      "version": null
+    },
+    "heap": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/heap",
+      "sdk": true,
+      "tree": {
+        "bytes": 627014,
+        "files": 155,
+        "sha256": "52e5b2372d6347f735f7b8fb76610da747b970294f1e87080528f11775df6ef9"
+      },
+      "version": null
+    },
+    "http_parser": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/http_parser",
+      "sdk": true,
+      "tree": {
+        "bytes": 87524,
+        "files": 5,
+        "sha256": "e0b5d4423bf4582997c76d1b1236c1bb64e0f830af7b0d915270f008ac7b0d35"
+      },
+      "version": null
+    },
+    "http_reuse": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/common/http_reuse",
+      "sdk": false,
+      "tree": {
+        "bytes": 26874,
+        "files": 3,
+        "sha256": "894dc85b133bfe308c2905b087e57bce8eda5ed44d9300b6d35a5dd9ce72fc0c"
+      },
+      "version": "*"
+    },
+    "joltwallet__littlefs": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/joltwallet__littlefs",
+      "sdk": false,
+      "tree": {
+        "bytes": 2182926,
+        "files": 122,
+        "sha256": "99f96f6031faea18f6972c289d921788bc8507ba3cdfe84849c60fd97dd6e9e4"
+      },
+      "version": "1.23.1"
+    },
+    "log": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/log",
+      "sdk": true,
+      "tree": {
+        "bytes": 208778,
+        "files": 84,
+        "sha256": "28c0461777bc6ba621a9472dcbba8503e2a0e28b1265736dac75e7f7c2bedb8e"
+      },
+      "version": null
+    },
+    "lua_module_lvgl": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/third-party/esp-claw/components/lua_modules/lua_module_lvgl",
+      "sdk": false,
+      "tree": {
+        "bytes": 284589,
+        "files": 30,
+        "sha256": "1146d1db98e78097049a8eb3cb96248b37f17eb44c019c3a9225cd9267db65f3"
+      },
+      "version": "*"
+    },
+    "lvgl__lvgl": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/lvgl__lvgl",
+      "sdk": false,
+      "tree": {
+        "bytes": 178059810,
+        "files": 4811,
+        "sha256": "5a8d46a9f15757b5bf5907c796def6019b6410fdbc73c5cd2c70bc8d6965151f"
+      },
+      "version": "9.5.0"
+    },
+    "lwip": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/lwip",
+      "sdk": true,
+      "tree": {
+        "bytes": 10256812,
+        "files": 838,
+        "sha256": "3914378ccfa99e55229f12c10d89bb6789c77eb36d9e9df829ca791e13f2f80a"
+      },
+      "version": null
+    },
+    "mbedtls": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/mbedtls",
+      "sdk": true,
+      "tree": {
+        "bytes": 54421118,
+        "files": 3801,
+        "sha256": "74fc664088fc2337dc5533d8bf08ba3f206c9a4e31811273699d48543aef0b36"
+      },
+      "version": null
+    },
+    "mosaico_boot_splash": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/components/mosaico_boot_splash",
+      "sdk": false,
+      "tree": {
+        "bytes": 78521,
+        "files": 9,
+        "sha256": "4a8f4a66aefd5955d83ae8b226aed33d5b0bb773f6d4a0ff2ccd3798fe8e27e1"
+      },
+      "version": "*"
+    },
+    "mosaico_bsp_bmgr_bridge": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/components/mosaico_bsp_bmgr_bridge",
+      "sdk": false,
+      "tree": {
+        "bytes": 3087,
+        "files": 3,
+        "sha256": "262be9d382460cbaec603209c468a6d2020611706bfccdb8814c8339c13c797e"
+      },
+      "version": "*"
+    },
+    "partition_table": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/partition_table",
+      "sdk": true,
+      "tree": {
+        "bytes": 169347,
+        "files": 28,
+        "sha256": "ab29a97ae4186aa6a50fdef0bd34dcd28c399cab2d09ccc52eb099086066c066"
+      },
+      "version": null
+    },
+    "pthread": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/pthread",
+      "sdk": true,
+      "tree": {
+        "bytes": 144191,
+        "files": 38,
+        "sha256": "8bc46433c111bbfc93f2d50f1dea2192139416f1aeb2f236eabf16e0c64aebb2"
+      },
+      "version": null
+    },
+    "riscv": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/riscv",
+      "sdk": true,
+      "tree": {
+        "bytes": 126564,
+        "files": 36,
+        "sha256": "16e50bb687ee1362a293a657f7ad28fa623ec475c00d3a20cb9b04c31525136f"
+      },
+      "version": null
+    },
+    "sdmmc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/sdmmc",
+      "sdk": true,
+      "tree": {
+        "bytes": 211299,
+        "files": 28,
+        "sha256": "716b7ab018dbb609c444fbe94e153a41af52ed04333a7a579015e78eda27aebb"
+      },
+      "version": null
+    },
+    "soc": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/soc",
+      "sdk": true,
+      "tree": {
+        "bytes": 93798923,
+        "files": 2182,
+        "sha256": "8aff5db94b9fd10ea2511c9bf857772cdb12aacff91f82f96cd6eecc9d808e70"
+      },
+      "version": null
+    },
+    "spi_flash": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/spi_flash",
+      "sdk": true,
+      "tree": {
+        "bytes": 736092,
+        "files": 235,
+        "sha256": "f792e374b92848f72f5a8c1d903fe30902f8ba661cc9b8c0e95be8e557657da4"
+      },
+      "version": null
+    },
+    "spiffs": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/spiffs",
+      "sdk": true,
+      "tree": {
+        "bytes": 790497,
+        "files": 135,
+        "sha256": "96e56b270b08eebc74548ed879243c59684467048f8efcd3bfec4085bd6077db"
+      },
+      "version": null
+    },
+    "tcp_transport": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/tcp_transport",
+      "sdk": true,
+      "tree": {
+        "bytes": 187168,
+        "files": 35,
+        "sha256": "47c6334be53c378310650ab58faff2f336a8669f9933f9c7b5c22f965c5c4700"
+      },
+      "version": null
+    },
+    "tda-2030__claw_video": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/vendor/loom_frozen_components/tda-2030__claw_video",
+      "sdk": false,
+      "tree": {
+        "bytes": 2627277,
+        "files": 287,
+        "sha256": "dc2d8302963c19f556912e5a47da4d9745cbdd0ddb698dea0a3b2473e0885e66"
+      },
+      "version": "2.4.1~1"
+    },
+    "usb_hs_console": {
+      "path": "firmware/.build-cache/builds/2026-11-04-legacy-build-274/source/boards/esp_mosaico/components/usb_hs_console",
+      "sdk": false,
+      "tree": {
+        "bytes": 12095,
+        "files": 5,
+        "sha256": "5c94c532fce2b89c2c771e438c278e8634c7d2bc9ce7a7e0c1260bbc0e24fdfd"
+      },
+      "version": "*"
+    },
+    "vfs": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/vfs",
+      "sdk": true,
+      "tree": {
+        "bytes": 315449,
+        "files": 60,
+        "sha256": "66cdf00f3640498d9c5beae94264570892b676cd1c95e230f78bb5e0ed57caf7"
+      },
+      "version": null
+    },
+    "wear_levelling": {
+      "path": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf/components/wear_levelling",
+      "sdk": true,
+      "tree": {
+        "bytes": 186520,
+        "files": 50,
+        "sha256": "b17a60fc02803f5ee770baf8c623e1cba7360382b2bf2103dec3e5ce2cb8a002"
+      },
+      "version": null
+    }
+  },
+  "provenance": "Retained local274 explicit and implicit-common configured snapshot with missing generated sources; not a fresh IDEA CMake resolution or upstream signature",
+  "roots": [
+    "lua_module_lvgl",
+    "display_service",
+    "gen_bmgr_codes"
+  ],
+  "schema": 1,
+  "sdk": "firmware/.build-cache/builds/2026-10-27-native-control-01/esp-idf"
+}

@@ -1,0 +1,42 @@
+{
+  "baseline_main_app_bytes": 2029376,
+  "min_embedded_tls_main_app_bytes": 2090832,
+  "external_readonly_pack_plus_dormant_form_size_bytes": 2027680,
+  "main_app_capacity_bytes": 2031616,
+  "external_variant_remaining_bytes": 3936,
+  "resource_count_and_contents_preserved": 74,
+  "old_readonly_page_and_embedded_fonts_unchanged": true,
+  "immutable_605_payload_sha256": "f2b74415ccd49f2e8c2669a8892c0165386fe12afb8c56d0adee82cda56ba673",
+  "html_source_exact_match": true,
+  "external_loader_path_exact": true,
+  "external_defined_symbols": [
+    "esp_tls_server_session_create",
+    "httpd_ssl_start",
+    "httpd_ssl_stop",
+    "l616_page_capacity",
+    "l616_route_capacity",
+    "loom_571_asset_bytes",
+    "loom_form_submit",
+    "loom_https_on_request",
+    "loom_https_start",
+    "mbedtls_ssl_handshake"
+  ],
+  "base_readonly_sections": {
+    ".flash.text": 1450872,
+    ".flash.rodata": 442372
+  },
+  "embedded_tls_sections": {
+    ".flash.text": 1503202,
+    ".flash.rodata": 451492
+  },
+  "external_tls_sections": {
+    ".flash.text": 1506690,
+    ".flash.rodata": 384860
+  },
+  "external_elf_sha256": "152f5aa8402e73993502fc1858763254f1ffc25caaeba1abbc813f63af1d79dc",
+  "final_date_enabled_sdk_linked": false,
+  "provisioning_and_worker_connected": false,
+  "vendor_resource_staging_authorized": false,
+  "ready_to_flash": false,
+  "device_io": 0
+}

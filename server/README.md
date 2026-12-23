@@ -2,6 +2,8 @@
 
 这是 Loom OS Runtime OTA v1 的 Go 参考实现，仅依赖 Go 标准库。运行和构建需要 Go 1.22 或更新版本。
 
+发布 Loom JSON App、配置公网目录及从小屏安装和更新，见 [App Store 部署与发布](APP_STORE.md)。
+
 ## 功能
 
 - 按 Loom OS 版本规则解析和排序版本，区分 stable、rc、beta、dev；

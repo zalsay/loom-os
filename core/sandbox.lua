@@ -46,7 +46,7 @@ local function file_exists(path)
 end
 
 local function load_chunk(path, env)
-    local chunk, err = loadfile(path, "t", env)
+    local chunk, err = require("core.app_installer").load_lua(path, env)
     if not chunk then
         return nil, errors.new("E_LOAD", "failed to compile Lua file", {
             path = path,

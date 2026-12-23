@@ -1,0 +1,1050 @@
+--- a/main/main.c
++++ b/main/main.c
+@@ -10,7 +10,6 @@
+ #include "display_service.h"
+ #include "app_fs.h"
+ #include "app_factory_reset.h"
+-#include "app_recovery.h"
+ #include "loom_runtime_boot.h"
+ #include "loom_touch_tap.h"
+ #include "claw_version.h"
+@@ -916,14 +915,16 @@
+ #endif
+ #endif
+ 
+-static esp_err_t init_nvs(void)
++static esp_err_t storage_boot_preflight(void)
+ {
+-    esp_err_t err = nvs_flash_init();
+-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        err = nvs_flash_init();
+-    }
+-    return err;
++    ESP_RETURN_ON_ERROR(nvs_flash_init(), TAG,
++                        "NVS init failed; not erasing or retrying");
++    bool pending = false;
++    ESP_RETURN_ON_ERROR(app_factory_reset_is_pending(&pending), TAG,
++                        "Cannot read factory-reset state");
++    ESP_RETURN_ON_FALSE(!pending, ESP_ERR_INVALID_STATE, TAG,
++                        "Pending factory reset preserved; refusing migration boot");
++    return ESP_OK;
+ }
+ 
+ static esp_err_t init_timezone(const char *timezone)
+@@ -1100,9 +1101,6 @@
+ 
+ void app_main(void)
+ {
+-#if defined(ESP_MOSAICO_REMOTE_DEBUG) && APP_ENABLE_CLAW_TASKS
+-    (void)esp_remote_mosaic_adapter_start();
+-#endif
+     esp_log_level_set("esp-x509-crt-bundle", ESP_LOG_WARN);
+     esp_log_level_set("http_reuse", ESP_LOG_WARN);
+ 
+@@ -1110,16 +1108,12 @@
+     ESP_LOGI(TAG, "ESP-Claw version: %s", claw_get_version());
+     ESP_LOGI(TAG, "ESP-Claw git version: %s", claw_get_git_version());
+     ESP_LOGI(TAG, "Edge Agent version: %s", edge_agent_get_version());
++    if (storage_boot_preflight() != ESP_OK) {
++        // Do not reboot into the same destructive/error path.
++        return;
++    }
+     ESP_ERROR_CHECK(app_allocate_runtime_state());
+-    ESP_ERROR_CHECK(init_nvs());
+     ESP_ERROR_CHECK(app_config_init());
+-    bool factory_reset_pending = false;
+-    ESP_ERROR_CHECK(app_factory_reset_is_pending(&factory_reset_pending));
+-    if (factory_reset_pending) {
+-        /* Retry the settings erase in case power was lost after the durable
+-         * reset request but before the UI-side erase completed. */
+-        ESP_ERROR_CHECK(app_config_reset_all());
+-    }
+     ESP_ERROR_CHECK(app_config_load(s_config));
+     app_config_to_claw(s_config, s_claw_config);
+     init_timezone(app_config_get_timezone(s_config)); // no need to check error
+@@ -1131,22 +1125,21 @@
+     ESP_ERROR_CHECK(trial_auth_validate_hmac_efuse_key());
+ #endif
+     ESP_ERROR_CHECK(trial_auth_init());
+-    ESP_ERROR_CHECK(esp_board_manager_init());
++    esp_err_t board_err = esp_board_manager_init();
++    if (board_err != ESP_OK) {
++        ESP_LOGE(TAG, "Board init failed; stopping migration boot: %s", esp_err_to_name(board_err));
++        app_free_runtime_state();
++        return;
++    }
+     ESP_ERROR_CHECK(main_install_touch_mux());
+ #if !CONFIG_APP_CLAW_MOSAIC_GSP_ENABLE
+     ESP_ERROR_CHECK(mosaico_camera_service_init());
+ #endif
+-    ESP_ERROR_CHECK(app_fs_init());
+-
+-    if (factory_reset_pending) {
+-        ESP_LOGW(TAG, "Completing pending factory data reset");
+-        /* No data-consuming service has started yet, so files cannot be
+-         * recreated while the reset is in progress. Keep the pending flag
+-         * until every operation succeeds so an interrupted reset is retried. */
+-        ESP_ERROR_CHECK(app_fs_factory_reset());
+-        ESP_ERROR_CHECK(weather_service_erase_cache());
+-        ESP_ERROR_CHECK(app_factory_reset_complete());
+-        ESP_LOGW(TAG, "Factory data reset complete");
++    esp_err_t fs_err = app_fs_init();
++    if (fs_err != ESP_OK) {
++        ESP_LOGE(TAG, "Filesystem init failed; stopping migration boot: %s", esp_err_to_name(fs_err));
++        app_free_runtime_state();
++        return;
+     }
+ 
+     /* Publish the resolved storage roots so any component can compose paths
+@@ -1156,6 +1149,10 @@
+     ESP_ERROR_CHECK(claw_paths_set_space_provider(CLAW_PATH_DATA,
+                                                   app_fs_get_storage_space,
+                                                   NULL));
++
++#if defined(ESP_MOSAICO_REMOTE_DEBUG) && APP_ENABLE_CLAW_TASKS
++    (void)esp_remote_mosaic_adapter_start();
++#endif
+ 
+     ESP_ERROR_CHECK(app_settings_service_create(&s_app_settings));
+ 
+@@ -1249,8 +1246,6 @@
+         esp_err_t recovery_err = app_fs_wait_recovery();
+         if (recovery_err != ESP_OK) {
+             ESP_LOGW(TAG, "DATA recovery incomplete: %s", esp_err_to_name(recovery_err));
+-        } else {
+-            ESP_ERROR_CHECK_WITHOUT_ABORT(app_recovery_mark_healthy());
+         }
+         app_free_runtime_state();
+         return;
+@@ -1439,11 +1434,7 @@
+     ESP_ERROR_CHECK(http_server_webim_bind_im());
+ #endif
+ 
+-    /* Confirm local startup before waiting for Wi-Fi. An offline or unpaired
+-     * device is healthy; incomplete filesystem recovery is not. */
+-    if (recovery_err == ESP_OK) {
+-        ESP_ERROR_CHECK_WITHOUT_ABORT(app_recovery_mark_healthy());
+-    }
++    // Do not acknowledge a pending OTA or cancel rollback during migration.
+ 
+ #if CONFIG_APP_CLAW_MOSAIC_GSP_ENABLE
+     if (wifi_err == ESP_OK && s_config->wifi_ssid[0] != '\0') {
+--- a/main/app_fs.c
++++ b/main/app_fs.c
+@@ -5,26 +5,16 @@
+  */
+ #include "app_fs.h"
+ 
+-#include <stdio.h>
+ #include <stdbool.h>
+-#include <stdlib.h>
+ #include <string.h>
+-#include <errno.h>
+-#include <dirent.h>
+-#include <sys/stat.h>
+-#include <unistd.h>
+ 
+ #include "ramfs.h"
+ #include "esp_attr.h"
+ #include "esp_littlefs.h"
+ #include "esp_heap_caps.h"
+ #include "esp_log.h"
+-#include "esp_timer.h"
+ #include "esp_check.h"
+ #include "esp_board_manager_includes.h"
+-#include "freertos/FreeRTOS.h"
+-#include "freertos/event_groups.h"
+-#include "freertos/task.h"
+ #include "setup_nand_flash.h"
+ 
+ #define APP_FS_SYSTEM_PARTITION_LABEL   "system"
+@@ -32,292 +22,16 @@
+ 
+ #define APP_FS_RAMFS_MAX_FILES          (8)
+ #define APP_FS_RAMFS_MAX_BYTES          (512 * 1024)
+-#define APP_FS_RECOVERY_PATH_SIZE       (256)
+-#define APP_FS_COPY_BUFFER_SIZE         (512)
+-#define APP_FS_RECOVERY_TASK_STACK      (4096)
+-#define APP_FS_RECOVERY_TASK_PRIORITY   (tskIDLE_PRIORITY + 1)
+-#define APP_FS_RECOVERY_DONE_BIT        BIT0
+-#define APP_FS_RECOVERY_VERSION_SIZE    (32)
+ 
+ static const char *TAG = "app_fs";
+ 
+ static const char *const s_system_base_path = "/system";
+ static const char *const s_nand_storage_base_path = "/nand";
+ static const char *const s_ramfs_base_path = "/ramfs";
+-static const char *const s_recovery_dir_name = ".recovery";
+-static const char *const s_recovery_version_file_name = ".recovery.version";
+ 
+ static EXT_RAM_BSS_ATTR char s_storage_base_path[32];
+ static EXT_RAM_BSS_ATTR void *s_nand_device_handle;
+-static EventGroupHandle_t s_recovery_event;
+-static esp_err_t s_recovery_result = ESP_OK;
+-
+-// Dot-prefixed by convention so cap_files list_dir hides the seed tree from the LLM.
+-static esp_err_t build_recovery_path(char *path, size_t path_size)
+-{
+-    int len = snprintf(path, path_size, "%s/%s", s_system_base_path, s_recovery_dir_name);
+-    ESP_RETURN_ON_FALSE(len > 0 && len < (int)path_size, ESP_ERR_INVALID_SIZE, TAG, "Recovery path too long");
+-    return ESP_OK;
+-}
+-
+-static esp_err_t copy_file(const char *src_path, const char *dst_path)
+-{
+-    esp_err_t ret = ESP_OK;
+-    size_t n;
+-    FILE *dst = NULL;
+-    FILE *src = fopen(src_path, "rb");
+-    ESP_RETURN_ON_FALSE(src, ESP_FAIL, TAG, "open src failed: %s (%s)", src_path, strerror(errno));
+-
+-    char *buf = malloc(APP_FS_COPY_BUFFER_SIZE);
+-    ESP_GOTO_ON_FALSE(buf, ESP_ERR_NO_MEM, cleanup, TAG,
+-                      "failed to allocate file copy buffer");
+-
+-    dst = fopen(dst_path, "wb");
+-    ESP_GOTO_ON_FALSE(dst, ESP_FAIL, cleanup, TAG, "open dst failed: %s (%s)", dst_path, strerror(errno));
+-
+-    while ((n = fread(buf, 1, APP_FS_COPY_BUFFER_SIZE, src)) > 0) {
+-        ESP_GOTO_ON_FALSE(fwrite(buf, 1, n, dst) == n, ESP_FAIL, cleanup, TAG,
+-                          "write failed: %s (%s)", dst_path, strerror(errno));
+-    }
+-    if (ferror(src)) {
+-        ESP_LOGE(TAG, "read failed: %s (%s)", src_path, strerror(errno));
+-        ret = ESP_FAIL;
+-    }
+-
+-cleanup:
+-    if (dst && fclose(dst) != 0 && ret == ESP_OK) {
+-        ESP_LOGE(TAG, "close failed: %s (%s)", dst_path, strerror(errno));
+-        ret = ESP_FAIL;
+-    }
+-    free(buf);
+-    fclose(src);
+-    return ret;
+-}
+-
+-// Copy recovery files recursively and optionally replace existing files.
+-static esp_err_t recover_files(const char *src_dir, const char *dst_dir, bool overwrite_existing)
+-{
+-    DIR *dir = opendir(src_dir);
+-    if (!dir) {
+-        ESP_LOGE(TAG, "open recovery directory failed: %s (%s)", src_dir, strerror(errno));
+-        return ESP_FAIL;
+-    }
+-
+-    esp_err_t result = ESP_OK;
+-    char *src_path = malloc(APP_FS_RECOVERY_PATH_SIZE);
+-    char *dst_path = malloc(APP_FS_RECOVERY_PATH_SIZE);
+-    if (src_path == NULL || dst_path == NULL) {
+-        ESP_LOGE(TAG, "failed to allocate recovery path buffers");
+-        free(src_path);
+-        free(dst_path);
+-        closedir(dir);
+-        return ESP_ERR_NO_MEM;
+-    }
+-
+-    struct dirent *entry;
+-    while ((entry = readdir(dir)) != NULL) {
+-        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+-            continue;
+-        }
+-
+-        if (snprintf(src_path, APP_FS_RECOVERY_PATH_SIZE, "%s/%s", src_dir, entry->d_name) >= APP_FS_RECOVERY_PATH_SIZE ||
+-            snprintf(dst_path, APP_FS_RECOVERY_PATH_SIZE, "%s/%s", dst_dir, entry->d_name) >= APP_FS_RECOVERY_PATH_SIZE) {
+-            ESP_LOGW(TAG, "path too long, skipping %s/%s", src_dir, entry->d_name);
+-            result = ESP_ERR_INVALID_SIZE;
+-            continue;
+-        }
+-
+-        struct stat st;
+-        if (stat(src_path, &st) != 0) {
+-            ESP_LOGW(TAG, "stat failed: %s (%s)", src_path, strerror(errno));
+-            result = ESP_FAIL;
+-            continue;
+-        }
+-
+-        struct stat dst_st;
+-        bool dst_exists = (stat(dst_path, &dst_st) == 0);
+-
+-        if (S_ISDIR(st.st_mode)) {
+-            if (!dst_exists && mkdir(dst_path, 0777) != 0 && errno != EEXIST) {
+-                ESP_LOGE(TAG, "mkdir failed: %s (%s)", dst_path, strerror(errno));
+-                result = ESP_FAIL;
+-                continue;
+-            }
+-            // Recurse so files missing inside an existing directory are restored too.
+-            esp_err_t sub_err = recover_files(src_path, dst_path, overwrite_existing);
+-            if (sub_err != ESP_OK) {
+-                result = sub_err;
+-            }
+-        } else if (S_ISREG(st.st_mode)) {
+-            if (dst_exists && !overwrite_existing) {
+-                continue;  // keep whatever is already there, even if corrupt
+-            }
+-            esp_err_t copy_err = copy_file(src_path, dst_path);
+-            if (copy_err != ESP_OK) {
+-                result = copy_err;
+-            } else {
+-                ESP_LOGW(TAG, "recovered %s -> %s", src_path, dst_path);
+-            }
+-        }
+-    }
+-
+-    free(src_path);
+-    free(dst_path);
+-    closedir(dir);
+-    return result;
+-}
+-
+-static esp_err_t build_named_path(const char *base_path, const char *name, char *path, size_t path_size)
+-{
+-    int len = snprintf(path, path_size, "%s/%s", base_path, name);
+-    ESP_RETURN_ON_FALSE(len > 0 && len < (int)path_size, ESP_ERR_INVALID_SIZE, TAG, "Filesystem path too long");
+-    return ESP_OK;
+-}
+-
+-static bool read_recovery_version(const char *base_path, uint8_t version[APP_FS_RECOVERY_VERSION_SIZE])
+-{
+-    char version_path[64];
+-    if (build_named_path(base_path, s_recovery_version_file_name, version_path, sizeof(version_path)) != ESP_OK) {
+-        return false;
+-    }
+-    FILE *version_file = fopen(version_path, "rb");
+-    if (version_file == NULL) {
+-        if (errno != ENOENT) {
+-            ESP_LOGW(TAG, "open recovery version failed: %s (%s)", version_path, strerror(errno));
+-        }
+-        return false;
+-    }
+-
+-    size_t read_size = fread(version, 1, APP_FS_RECOVERY_VERSION_SIZE, version_file);
+-    int trailing = fgetc(version_file);
+-    bool valid = read_size == APP_FS_RECOVERY_VERSION_SIZE && trailing == EOF && !ferror(version_file);
+-    if (fclose(version_file) != 0) {
+-        valid = false;
+-    }
+-    if (!valid) {
+-        ESP_LOGW(TAG, "invalid recovery version: %s", version_path);
+-    }
+-    return valid;
+-}
+ 
+-static esp_err_t save_recovery_version(void)
+-{
+-    char system_version_path[64];
+-    char storage_version_path[64];
+-    ESP_RETURN_ON_ERROR(build_named_path(s_system_base_path, s_recovery_version_file_name, system_version_path,
+-                                         sizeof(system_version_path)), TAG, "Failed to build system recovery version path");
+-    ESP_RETURN_ON_ERROR(build_named_path(s_storage_base_path, s_recovery_version_file_name, storage_version_path,
+-                                         sizeof(storage_version_path)), TAG, "Failed to build NAND recovery version path");
+-    return copy_file(system_version_path, storage_version_path);
+-}
+-
+-static esp_err_t run_recovery(void)
+-{
+-    char recovery_path[64];
+-    ESP_RETURN_ON_ERROR(build_recovery_path(recovery_path, sizeof(recovery_path)), TAG, "Failed to build recovery path");
+-
+-    struct stat recovery_stat;
+-    ESP_RETURN_ON_FALSE(stat(recovery_path, &recovery_stat) == 0 && S_ISDIR(recovery_stat.st_mode), ESP_ERR_NOT_FOUND, TAG,
+-                        "Recovery directory unavailable: %s", recovery_path);
+-
+-    uint8_t system_version[APP_FS_RECOVERY_VERSION_SIZE];
+-    ESP_RETURN_ON_FALSE(read_recovery_version(s_system_base_path, system_version), ESP_ERR_INVALID_STATE, TAG,
+-                        "System recovery version unavailable");
+-    uint8_t applied_version[APP_FS_RECOVERY_VERSION_SIZE];
+-    bool version_matches = read_recovery_version(s_storage_base_path, applied_version) &&
+-                           memcmp(system_version, applied_version, APP_FS_RECOVERY_VERSION_SIZE) == 0;
+-    if (!version_matches) {
+-        ESP_LOGW(TAG, "Recovery version changed; overwriting recovery files on NAND");
+-    }
+-
+-    ESP_RETURN_ON_ERROR(recover_files(recovery_path, s_storage_base_path, !version_matches), TAG, "Failed to restore recovery files");
+-    if (!version_matches) {
+-        // Commit the version only after every recovery file is copied.
+-        ESP_RETURN_ON_ERROR(save_recovery_version(), TAG, "Failed to save recovery version");
+-        ESP_LOGW(TAG, "Recovery files overwritten for the current recovery version");
+-    }
+-    return ESP_OK;
+-}
+-
+-static void recovery_task(void *arg)
+-{
+-    (void)arg;
+-    const int64_t start_us = esp_timer_get_time();
+-    s_recovery_result = run_recovery();
+-    ESP_LOGI(TAG, "Recovery scan complete: result=%s elapsed=%lld ms", esp_err_to_name(s_recovery_result),
+-             (long long)((esp_timer_get_time() - start_us) / 1000));
+-    xEventGroupSetBits(s_recovery_event, APP_FS_RECOVERY_DONE_BIT);
+-    vTaskDelete(NULL);
+-}
+-
+-static esp_err_t start_recovery(void)
+-{
+-    s_recovery_event = xEventGroupCreate();
+-    if (s_recovery_event == NULL) {
+-        ESP_LOGW(TAG, "Recovery event allocation failed; running synchronously");
+-        s_recovery_result = run_recovery();
+-        return ESP_OK;
+-    }
+-    if (xTaskCreate(recovery_task, "fs_recovery", APP_FS_RECOVERY_TASK_STACK, NULL, APP_FS_RECOVERY_TASK_PRIORITY, NULL) != pdPASS) {
+-        ESP_LOGW(TAG, "Recovery task creation failed; running synchronously");
+-        s_recovery_result = run_recovery();
+-        xEventGroupSetBits(s_recovery_event, APP_FS_RECOVERY_DONE_BIT);
+-    } else {
+-        ESP_LOGI(TAG, "Recovery scan started in background");
+-    }
+-    return ESP_OK;
+-}
+-
+-static esp_err_t remove_directory_contents(const char *dir_path)
+-{
+-    DIR *dir = opendir(dir_path);
+-    ESP_RETURN_ON_FALSE(dir != NULL, ESP_FAIL, TAG,
+-                        "open reset directory failed: %s (%s)",
+-                        dir_path, strerror(errno));
+-
+-    esp_err_t result = ESP_OK;
+-    struct dirent *entry;
+-    while ((entry = readdir(dir)) != NULL) {
+-        if (strcmp(entry->d_name, ".") == 0 ||
+-                strcmp(entry->d_name, "..") == 0) {
+-            continue;
+-        }
+-
+-        size_t child_size = strlen(dir_path) + 1U + strlen(entry->d_name) + 1U;
+-        char *child = malloc(child_size);
+-        if (child == NULL) {
+-            result = ESP_ERR_NO_MEM;
+-            break;
+-        }
+-        (void)snprintf(child, child_size, "%s/%s", dir_path, entry->d_name);
+-
+-        struct stat st;
+-        if (stat(child, &st) != 0) {
+-            ESP_LOGE(TAG, "stat reset path failed: %s (%s)",
+-                     child, strerror(errno));
+-            result = ESP_FAIL;
+-        } else if (S_ISDIR(st.st_mode)) {
+-            result = remove_directory_contents(child);
+-            if (result == ESP_OK && rmdir(child) != 0) {
+-                ESP_LOGE(TAG, "remove reset directory failed: %s (%s)",
+-                         child, strerror(errno));
+-                result = ESP_FAIL;
+-            }
+-        } else if (unlink(child) != 0) {
+-            ESP_LOGE(TAG, "remove reset file failed: %s (%s)",
+-                     child, strerror(errno));
+-            result = ESP_FAIL;
+-        }
+-
+-        free(child);
+-        if (result != ESP_OK) {
+-            break;
+-        }
+-    }
+-    closedir(dir);
+-    return result;
+-}
+-
+ static esp_err_t app_fs_init_system(void)
+ {
+     const esp_vfs_littlefs_conf_t mount_config = {
+@@ -348,16 +62,15 @@
+             sizeof(s_storage_base_path));
+     ESP_LOGI(TAG, "Using mandatory NAND LittleFS at '%s' as DATA", s_storage_base_path);
+ 
+-    // Synchronize firmware defaults without blocking display startup.
+-    return start_recovery();
++    // Existing DATA is authoritative. Leave SYSTEM defaults and the old
++    // recovery version untouched; provisioning is a separate operation.
++    return ESP_OK;
+ }
+ 
+ esp_err_t app_fs_wait_recovery(void)
+ {
+-    if (s_recovery_event != NULL) {
+-        (void)xEventGroupWaitBits(s_recovery_event, APP_FS_RECOVERY_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
+-    }
+-    return s_recovery_result;
++    // Compatibility API: migration firmware does not start a recovery task.
++    return s_nand_device_handle ? ESP_OK : ESP_ERR_INVALID_STATE;
+ }
+ 
+ const char *app_fs_storage_base_path(void)
+@@ -384,20 +97,7 @@
+ 
+ esp_err_t app_fs_factory_reset(void)
+ {
+-    ESP_RETURN_ON_FALSE(s_storage_base_path[0] != '\0',
+-                        ESP_ERR_INVALID_STATE, TAG,
+-                        "storage filesystem is not initialized");
+-    esp_err_t recovery_err = app_fs_wait_recovery();
+-    if (recovery_err != ESP_OK) {
+-        ESP_LOGW(TAG, "Boot recovery was incomplete before factory reset: %s", esp_err_to_name(recovery_err));
+-    }
+-    ESP_RETURN_ON_ERROR(remove_directory_contents(s_storage_base_path), TAG,
+-                        "clear NAND data");
+-
+-    ESP_RETURN_ON_ERROR(run_recovery(), TAG, "restore factory files");
+-    s_recovery_result = ESP_OK;
+-    ESP_LOGW(TAG, "NAND user data cleared and factory files restored");
+-    return ESP_OK;
++    return ESP_ERR_NOT_SUPPORTED;
+ }
+ 
+ static esp_err_t app_fs_init_ramfs(void)
+--- a/main/app_factory_reset.c
++++ b/main/app_factory_reset.c
+@@ -15,17 +15,7 @@
+ 
+ esp_err_t app_factory_reset_request(void)
+ {
+-    nvs_handle_t nvs = 0;
+-    ESP_RETURN_ON_ERROR(
+-        nvs_open(FACTORY_RESET_NVS_NAMESPACE, NVS_READWRITE, &nvs), TAG,
+-        "open reset state");
+-
+-    esp_err_t err = nvs_set_u8(nvs, FACTORY_RESET_PENDING_KEY, 1);
+-    if (err == ESP_OK) {
+-        err = nvs_commit(nvs);
+-    }
+-    nvs_close(nvs);
+-    return err;
++    return ESP_ERR_NOT_SUPPORTED;
+ }
+ 
+ esp_err_t app_factory_reset_is_pending(bool *ret_pending)
+@@ -55,20 +45,5 @@
+ 
+ esp_err_t app_factory_reset_complete(void)
+ {
+-    nvs_handle_t nvs = 0;
+-    esp_err_t err = nvs_open(
+-        FACTORY_RESET_NVS_NAMESPACE, NVS_READWRITE, &nvs);
+-    if (err == ESP_ERR_NVS_NOT_FOUND) {
+-        return ESP_OK;
+-    }
+-    ESP_RETURN_ON_ERROR(err, TAG, "open reset state");
+-
+-    err = nvs_erase_key(nvs, FACTORY_RESET_PENDING_KEY);
+-    if (err == ESP_ERR_NVS_NOT_FOUND) {
+-        err = ESP_OK;
+-    } else if (err == ESP_OK) {
+-        err = nvs_commit(nvs);
+-    }
+-    nvs_close(nvs);
+-    return err;
++    return ESP_ERR_NOT_SUPPORTED;
+ }
+--- a/main/platform/mosaic_settings_platform.c
++++ b/main/platform/mosaic_settings_platform.c
+@@ -4,8 +4,6 @@
+  */
+ #include "mosaic_settings_platform.h"
+ 
+-#include "app_factory_reset.h"
+-
+ #if CONFIG_APP_CLAW_MOSAIC_GSP_ENABLE
+ 
+ #include <stdlib.h>
+@@ -35,12 +33,6 @@
+ static mosaic_settings_platform_config_t s_config;
+ static TaskHandle_t s_rotation_task;
+ 
+-static void delayed_factory_restart(void *arg)
+-{
+-    (void)arg;
+-    vTaskDelay(pdMS_TO_TICKS(3000));
+-    esp_restart();
+-}
+ static portMUX_TYPE s_scan_lock = portMUX_INITIALIZER_UNLOCKED;
+ static mosaic_settings_wifi_ap_t s_scan_cache[MOSAIC_SETTINGS_WIFI_SCAN_MAX];
+ static size_t s_scan_count;
+@@ -344,35 +336,9 @@
+ 
+ static esp_err_t factory_reset(void *user_ctx)
+ {
+-    /* app_config is the source of truth, but the Wi-Fi driver also persists
+-     * esp_wifi_set_config() values in its own NVS storage. Clear both copies
+-     * so credentials cannot survive a factory reset. */
+-    ESP_RETURN_ON_ERROR(esp_wifi_restore(), TAG,
+-                        "clear Wi-Fi driver configuration");
+-    /* NAND is cleared during the next boot, before any service can recreate
+-     * session, memory, photo, work, skill, or other user files. Persist this
+-     * intent before erasing app settings so a power loss cannot leave a
+-     * partially reset device. */
+-    ESP_RETURN_ON_ERROR(app_factory_reset_request(), TAG,
+-                        "schedule boot-time data cleanup");
+-    esp_err_t err = app_settings_service_reset_all(user_ctx);
+-    if (err != ESP_OK) {
+-        esp_err_t cancel_err = app_factory_reset_complete();
+-        if (cancel_err != ESP_OK) {
+-            ESP_LOGE(TAG, "cancel data cleanup failed: %s",
+-                     esp_err_to_name(cancel_err));
+-        }
+-        ESP_RETURN_ON_ERROR(err, TAG,
+-                            "clear persisted device configuration");
+-    }
+-    ESP_LOGW(TAG,
+-             "system, Wi-Fi and app config cleared; data cleanup pending; "
+-             "rebooting into Setup in 3 seconds");
+-    if (xTaskCreate(delayed_factory_restart, "factory_restart", 2048,
+-                    NULL, 5, NULL) != pdPASS) {
+-        esp_restart();
+-    }
+-    return ESP_OK;
++    (void)user_ctx;
++    ESP_LOGW(TAG, "Factory reset unavailable in the migration firmware");
++    return ESP_ERR_NOT_SUPPORTED;
+ }
+ 
+ static esp_err_t get_boot_stage(
+--- a/boards/esp_mosaico/setup_nand_flash.c
++++ b/boards/esp_mosaico/setup_nand_flash.c
+@@ -338,9 +338,8 @@
+     const esp_vfs_littlefs_conf_t mount_config = {
+         .base_path = NAND_FLASH_MOUNT_PATH,
+         .blockdev = handle->wl_bdl,
+-        // Recover from an unreadable or incompatible filesystem by recreating it.
+-        // This intentionally discards the existing NAND contents on mount failure.
+-        .format_if_mount_failed = true,
++        // A mount error is not evidence that an existing NAND is empty.
++        .format_if_mount_failed = false,
+         .read_only = false,
+         .dont_mount = false,
+         .grow_on_mount = false,
+--- a/main/app_fs.h
++++ b/main/app_fs.h
+@@ -45,18 +45,12 @@
+                                    uint64_t *free_bytes);
+ 
+ /**
+- * @brief Remove all writable NAND data and restore firmware recovery seeds.
+- *
+- *         Call during boot, after app_fs_init() and before any service starts
+- *         using the DATA filesystem. The NAND mount point itself is retained.
++ * @brief Unavailable in migration firmware; returns ESP_ERR_NOT_SUPPORTED.
+  */
+ esp_err_t app_fs_factory_reset(void);
+ 
+ /**
+- * @brief Wait for boot-time DATA recovery synchronization to finish.
+- *
+- * @return Recovery result. A partial recovery is reported without unmounting
+- *         the writable filesystem.
++ * @brief Check DATA availability. Migration firmware does not seed DATA.
+  */
+ esp_err_t app_fs_wait_recovery(void);
+ 
+@@ -65,9 +59,7 @@
+  *
+  *         Must be called after esp_board_manager_init() since it relies on the
+  *         board manager to mount the mandatory NAND device. The system
+- *         partition is mounted first, followed by NAND DATA and RAMFS. DATA
+- *         recovery starts in the background and must be joined with
+- *         app_fs_wait_recovery() before services consume recovery seeds.
++ *         partition is mounted first, followed by NAND DATA and RAMFS.
+  *
+  * @return
+  *       - ESP_OK  On success
+--- a/main/app_factory_reset.h
++++ b/main/app_factory_reset.h
+@@ -13,13 +13,13 @@
+ extern "C" {
+ #endif
+ 
+-/** Persist a reset request in a namespace that survives clearing app settings. */
++/** Unavailable in migration firmware; no pending marker is created. */
+ esp_err_t app_factory_reset_request(void);
+ 
+-/** Check whether a reset request still needs its boot-time data cleanup. */
++/** Read the existing flag without consuming it. */
+ esp_err_t app_factory_reset_is_pending(bool *ret_pending);
+ 
+-/** Clear the request after every boot-time cleanup step has succeeded. */
++/** Unavailable in migration firmware; the existing marker is preserved. */
+ esp_err_t app_factory_reset_complete(void);
+ 
+ #ifdef __cplusplus
+--- a/components/app_config/app_config.c
++++ b/components/app_config/app_config.c
+@@ -18,18 +18,6 @@
+     size_t size;
+ } app_config_field_t;
+ 
+-typedef struct {
+-    const char *legacy_id;
+-    const char *backend_type;
+-    const char *base_url;
+-    const char *auth_type;
+-    const char *max_tokens_field;
+-    const char *default_image_max_bytes;
+-    const char *supports_tools;
+-    const char *supports_vision;
+-    const char *image_remote_url_only;
+-} app_config_legacy_llm_preset_t;
+-
+ #define APP_CONFIG_FIELD(member, nvs_key, default_literal) \
+     { nvs_key, default_literal, offsetof(app_config_t, member), sizeof(((app_config_t *)0)->member) }
+ 
+@@ -117,87 +105,6 @@
+     APP_CONFIG_FIELD(time_timezone, "time_timezone", APP_DEFAULT_TIME_TIMEZONE),
+ };
+ 
+-// for backward compatibility, migrate from old settings to new settings
+-static const app_config_legacy_llm_preset_t s_legacy_llm_presets[] = {
+-    {
+-        .legacy_id = "openai",
+-        .backend_type = "openai_compatible",
+-        .base_url = "https://api.openai.com/v1",
+-        .auth_type = "bearer",
+-        .max_tokens_field = "max_completion_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "qwen",
+-        .backend_type = "openai_compatible",
+-        .base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1",
+-        .auth_type = "bearer",
+-        .max_tokens_field = "max_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "qwen_compatible",
+-        .backend_type = "openai_compatible",
+-        .base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1",
+-        .auth_type = "bearer",
+-        .max_tokens_field = "max_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "deepseek",
+-        .backend_type = "openai_compatible",
+-        .base_url = "https://api.deepseek.com",
+-        .auth_type = "bearer",
+-        .max_tokens_field = "max_completion_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "custom_openai_compatible",
+-        .backend_type = "openai_compatible",
+-        .base_url = "https://api.openai.com/v1",
+-        .auth_type = "bearer",
+-        .max_tokens_field = "max_completion_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "anthropic",
+-        .backend_type = "anthropic_compatible",
+-        .base_url = "https://api.anthropic.com/v1",
+-        .auth_type = "none",
+-        .max_tokens_field = "max_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-    {
+-        .legacy_id = "claude",
+-        .backend_type = "anthropic_compatible",
+-        .base_url = "https://api.anthropic.com/v1",
+-        .auth_type = "none",
+-        .max_tokens_field = "max_tokens",
+-        .default_image_max_bytes = "524288",
+-        .supports_tools = "true",
+-        .supports_vision = "true",
+-        .image_remote_url_only = "false",
+-    },
+-};
+-
+ static inline char *app_config_field_ptr(app_config_t *config, const app_config_field_t *field)
+ {
+     return (char *)config + field->offset;
+@@ -213,229 +120,14 @@
+     return !ap_behavior || ap_behavior[0] == '\0' ||
+            strcmp(ap_behavior, "keep") == 0 ||
+            strcmp(ap_behavior, "close_on_sta") == 0;
+-}
+-
+-static const app_config_legacy_llm_preset_t *app_config_find_legacy_llm_preset(const char *legacy_id)
+-{
+-    size_t i;
+-
+-    if (!legacy_id || !legacy_id[0]) {
+-        return NULL;
+-    }
+-
+-    for (i = 0; i < sizeof(s_legacy_llm_presets) / sizeof(s_legacy_llm_presets[0]); i++) {
+-        if (strcmp(s_legacy_llm_presets[i].legacy_id, legacy_id) == 0) {
+-            return &s_legacy_llm_presets[i];
+-        }
+-    }
+-
+-    return NULL;
+-}
+-
+-static esp_err_t app_config_write_if_empty(const char *key,
+-                                           char *current_value,
+-                                           size_t current_value_size,
+-                                           const char *fallback_value)
+-{
+-    if (!key || !current_value || !fallback_value) {
+-        return ESP_ERR_INVALID_ARG;
+-    }
+-    if (current_value[0] != '\0') {
+-        return ESP_OK;
+-    }
+-
+-    esp_err_t err = settings_store_set_string(key, fallback_value);
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-
+-    strlcpy(current_value, fallback_value, current_value_size);
+-    return ESP_OK;
+-}
+-
+-static esp_err_t app_config_replace_if_match(const char *key,
+-                                             char *current_value,
+-                                             size_t current_value_size,
+-                                             const char *match_value,
+-                                             const char *replacement_value)
+-{
+-    esp_err_t err;
+-
+-    if (!key || !current_value || !match_value || !replacement_value) {
+-        return ESP_ERR_INVALID_ARG;
+-    }
+-    if (strcmp(current_value, match_value) != 0) {
+-        return ESP_OK;
+-    }
+-
+-    err = settings_store_set_string(key, replacement_value);
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-
+-    strlcpy(current_value, replacement_value, current_value_size);
+-    return ESP_OK;
+-}
+-
+-static esp_err_t app_config_upgrade_legacy_llm_settings(void)
+-{
+-    char legacy_profile[32] = {0};
+-    char legacy_provider[32] = {0};
+-    char llm_backend_type[32] = {0};
+-    char llm_base_url[APP_CONFIG_STR_LEN] = {0};
+-    char llm_auth_type[32] = {0};
+-    char llm_max_tokens_field[32] = {0};
+-    char llm_default_image_max_bytes[16] = {0};
+-    char llm_supports_tools[8] = {0};
+-    char llm_supports_vision[8] = {0};
+-    char llm_image_remote_url_only[8] = {0};
+-    const app_config_legacy_llm_preset_t *preset = NULL;
+-    const char *legacy_id = NULL;
+-    esp_err_t err;
+-
+-    err = settings_store_get_string("llm_profile", legacy_profile, sizeof(legacy_profile), "");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-    err = settings_store_get_string("llm_provider", legacy_provider, sizeof(legacy_provider), "");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-
+-    legacy_id = legacy_profile[0] ? legacy_profile : legacy_provider;
+-    preset = app_config_find_legacy_llm_preset(legacy_id);
+-    if (preset) {
+-        err = settings_store_get_string("llm_backend", llm_backend_type, sizeof(llm_backend_type), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_base_url", llm_base_url, sizeof(llm_base_url), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_auth_type", llm_auth_type, sizeof(llm_auth_type), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_max_toks_f", llm_max_tokens_field, sizeof(llm_max_tokens_field), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_img_max_b",
+-                                        llm_default_image_max_bytes,
+-                                        sizeof(llm_default_image_max_bytes),
+-                                        "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_sup_tools", llm_supports_tools, sizeof(llm_supports_tools), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_sup_vis", llm_supports_vision, sizeof(llm_supports_vision), "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = settings_store_get_string("llm_img_url_o",
+-                                        llm_image_remote_url_only,
+-                                        sizeof(llm_image_remote_url_only),
+-                                        "");
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-
+-        err = app_config_write_if_empty("llm_backend",
+-                                        llm_backend_type,
+-                                        sizeof(llm_backend_type),
+-                                        preset->backend_type);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_base_url",
+-                                        llm_base_url,
+-                                        sizeof(llm_base_url),
+-                                        preset->base_url);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_auth_type",
+-                                        llm_auth_type,
+-                                        sizeof(llm_auth_type),
+-                                        preset->auth_type);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_max_toks_f",
+-                                        llm_max_tokens_field,
+-                                        sizeof(llm_max_tokens_field),
+-                                        preset->max_tokens_field);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_img_max_b",
+-                                        llm_default_image_max_bytes,
+-                                        sizeof(llm_default_image_max_bytes),
+-                                        preset->default_image_max_bytes);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_sup_tools",
+-                                        llm_supports_tools,
+-                                        sizeof(llm_supports_tools),
+-                                        preset->supports_tools);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_sup_vis",
+-                                        llm_supports_vision,
+-                                        sizeof(llm_supports_vision),
+-                                        preset->supports_vision);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        err = app_config_write_if_empty("llm_img_url_o",
+-                                        llm_image_remote_url_only,
+-                                        sizeof(llm_image_remote_url_only),
+-                                        preset->image_remote_url_only);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-    }
+-
+-    err = settings_store_get_string("llm_backend", llm_backend_type, sizeof(llm_backend_type), "");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-    err = app_config_replace_if_match("llm_backend",
+-                                      llm_backend_type,
+-                                      sizeof(llm_backend_type),
+-                                      "anthropic",
+-                                      "anthropic_compatible");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-
+-    err = settings_store_erase_key("llm_profile");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-    err = settings_store_erase_key("llm_provider");
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-
+-    return ESP_OK;
+ }
+ 
+ esp_err_t app_config_init(void)
+ {
+-    esp_err_t err = settings_store_init(&(settings_store_config_t) {
++    // Do not rewrite/delete legacy LLM keys implicitly in migration firmware.
++    return settings_store_init(&(settings_store_config_t) {
+         .namespace_name = "app",
+     });
+-    if (err != ESP_OK) {
+-        return err;
+-    }
+-    return app_config_upgrade_legacy_llm_settings();
+ }
+ 
+ void app_config_load_defaults(app_config_t *config)
+@@ -481,28 +173,6 @@
+         strlcpy(config->search_provider, "brave", sizeof(config->search_provider));
+     }
+ 
+-    for (size_t i = 0; i < sizeof(s_fields) / sizeof(s_fields[0]); ++i) {
+-        bool exists = false;
+-
+-        if (strcmp(s_fields[i].key, "http_allow_ls") != 0) {
+-            continue;
+-        }
+-
+-        esp_err_t err = settings_store_has_key(s_fields[i].key, &exists);
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-        if (exists) {
+-            continue;
+-        }
+-
+-        err = settings_store_set_string(s_fields[i].key,
+-                                        app_config_field_ptr(config, &s_fields[i]));
+-        if (err != ESP_OK) {
+-            return err;
+-        }
+-    }
+-
+     return ESP_OK;
+ }
+ 
+@@ -525,7 +195,7 @@
+ 
+ esp_err_t app_config_reset_all(void)
+ {
+-    return settings_store_erase_all();
++    return ESP_ERR_NOT_SUPPORTED;
+ }
+ 
+ esp_err_t app_config_validate_wifi(const app_config_t *config, const char **message)

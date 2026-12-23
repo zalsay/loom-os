@@ -1,7 +1,12 @@
 -- Background services own a separate sandbox and resource registry from the UI.
 local errors = require("core.errors")
 local M, running, system_options, next_instance = {}, {}, {}, 100000
-function M.configure(options) system_options = options or {}; return true end
+local foreground_only = false
+function M.configure(options, policy)
+    system_options = options or {}
+    foreground_only = policy and policy.foreground_only == true
+    return true
+end
 function M.start(id, spec)
     if type(id) ~= "string" or id == "" or type(spec) ~= "table" then
         return nil, errors.new("E_INVALID_ARG", "service id and spec required")
@@ -37,10 +42,12 @@ end
 function M.exists(id) return running[id] ~= nil end
 function M.stop_app(app_id, version)
     local prefix = app_id .. ":"
+    local ids = {}
     for id, service in pairs(running) do
         if id:sub(1, #prefix) == prefix
-            and (not version or service.spec.version == version) then M.stop(id) end
+            and (not version or service.spec.version == version) then ids[#ids + 1] = id end
     end
+    for _, id in ipairs(ids) do M.stop(id) end
     return true
 end
 function M.prepare_update(record)
@@ -58,6 +65,7 @@ function M.restore(previous)
     for _, item in ipairs(previous or {}) do M.start_app(item.record, item.service_id) end
 end
 function M.start_app(record, service_id)
+    if foreground_only then return nil, errors.new("E_UNSUPPORTED", "Loom Apps cannot run in the background") end
     local permissions = require("core.permissions")
     local ok, perm_err = permissions.check(record, "background")
     if not ok then return nil, perm_err end

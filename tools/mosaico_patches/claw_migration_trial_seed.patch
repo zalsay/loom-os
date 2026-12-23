@@ -1,0 +1,143 @@
+--- a/main/app_fs.c
++++ b/main/app_fs.c
+@@ -11,5 +11,6 @@
+ #include "esp_heap_caps.h"
+ #include "esp_log.h"
+ #include "esp_check.h"
+ #include "sdkconfig.h"
++#include "loom_trial_seed.h"
+ 
+@@ -111,9 +112,18 @@
+     if (err == ESP_OK) {
+         err = app_fs_mount_ramfs(s_trial_base_path,
+                                 APP_FS_TRIAL_MAX_FILES, APP_FS_TRIAL_MAX_BYTES);
+         if (err == ESP_OK) {
+-            s_ready = true;
+-            ESP_LOGI(TAG, "Volatile trial DATA mounted at %s", s_trial_base_path);
+-            return ESP_OK;
++            err = loom_trial_seed(s_system_base_path, s_trial_base_path,
++                                  APP_FS_TRIAL_MAX_BYTES);
++            if (err == ESP_OK) {
++                s_ready = true;
++                ESP_LOGI(TAG, "Volatile trial DATA seeded at %s", s_trial_base_path);
++                return ESP_OK;
++            }
++            // No service has received this root; discard any partial files.
++            if (ramfs_unregister(s_trial_base_path) != ESP_OK) {
++                ESP_LOGE(TAG, "Could not roll back trial DATA mount");
++            }
+         }
++        ESP_LOGE(TAG, "Trial DATA mount or seed failed: %s", esp_err_to_name(err));
+         if (ramfs_unregister(s_ramfs_base_path) != ESP_OK) {
+--- /dev/null
++++ b/main/loom_trial_seed.h
+@@ -0,0 +1,109 @@
++#pragma once
++
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <sys/stat.h>
++#include "esp_err.h"
++#include "esp_heap_caps.h"
++#include "esp_rom_crc.h"
++#include "miniz.h"
++
++/* Paired with the exact payload installed on read-only SYSTEM. The decoded
++ * stream contains only file bytes: no archive path is parsed from storage.
++ * This checksum checks accidental pairing/corruption, not authenticity. */
++#include "loom_trial_seed_manifest.h"
++
++static bool loom_trial_path(char *out, size_t cap, const char *root, const char *rel)
++{
++    int count = snprintf(out, cap, "%s/%s", root, rel);
++    return count > 0 && (size_t)count < cap;
++}
++
++static esp_err_t loom_trial_unpack(FILE *in, uint8_t *raw)
++{
++    const uint32_t caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
++    uint8_t *packed = heap_caps_malloc(LOOM_TRIAL_PACKED, caps);
++    tinfl_decompressor *decoder = packed ? heap_caps_malloc(sizeof(*decoder), caps) : NULL;
++    esp_err_t ret = ESP_ERR_NO_MEM;
++    if (decoder) {
++        ret = ESP_ERR_INVALID_RESPONSE;
++        if (fread(packed, 1, LOOM_TRIAL_PACKED, in) == LOOM_TRIAL_PACKED &&
++                fgetc(in) == EOF && !ferror(in)) {
++            size_t consumed = LOOM_TRIAL_PACKED;
++            size_t produced = LOOM_TRIAL_BYTES;
++            tinfl_init(decoder);
++            if (tinfl_decompress(decoder, packed, &consumed, raw, raw, &produced,
++                    TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF)
++                    == TINFL_STATUS_DONE &&
++                    consumed == LOOM_TRIAL_PACKED && produced == LOOM_TRIAL_BYTES &&
++                    esp_rom_crc32_le(0, raw, LOOM_TRIAL_BYTES) == LOOM_TRIAL_CRC) {
++                ret = ESP_OK;
++            }
++        }
++    }
++    free(decoder);
++    free(packed);
++    return ret;
++}
++
++static esp_err_t loom_trial_seed(const char *system, const char *data, size_t quota)
++{
++    char path[160];
++    if (LOOM_TRIAL_BYTES > quota ||
++            !loom_trial_path(path, sizeof(path), system, "loom-trial.zlib")) {
++        return ESP_ERR_INVALID_SIZE;
++    }
++    FILE *in = fopen(path, "rb");
++    if (!in) {
++        return ESP_ERR_NOT_FOUND;
++    }
++    uint8_t *raw = heap_caps_malloc(LOOM_TRIAL_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++    esp_err_t ret = raw ? loom_trial_unpack(in, raw) : ESP_ERR_NO_MEM;
++    if (fclose(in) != 0 && ret == ESP_OK) {
++        ret = ESP_FAIL;
++    }
++    if (ret != ESP_OK) {
++        free(raw);
++        return ret;
++    }
++
++    // DATA was just mounted and is still private. An error is rolled back by
++    // unmounting the entire RAMFS; don't merge with an existing release.
++    for (size_t i = 0; i < sizeof(s_loom_trial_dirs) / sizeof(s_loom_trial_dirs[0]); ++i) {
++        if (!loom_trial_path(path, sizeof(path), data, s_loom_trial_dirs[i]) ||
++                mkdir(path, 0700) != 0) {
++            ret = ESP_FAIL;
++            goto done;
++        }
++    }
++
++    size_t offset = 0;
++    for (size_t i = 0; i < sizeof(s_loom_trial_files) / sizeof(s_loom_trial_files[0]); ++i) {
++        const size_t bytes = s_loom_trial_files[i].bytes;
++        if (bytes == 0 || bytes > LOOM_TRIAL_BYTES - offset ||
++                !loom_trial_path(path, sizeof(path), data, s_loom_trial_files[i].path)) {
++            ret = ESP_ERR_INVALID_SIZE;
++            goto done;
++        }
++        FILE *out = fopen(path, "wb");
++        if (!out) {
++            ret = ESP_FAIL;
++            goto done;
++        }
++        bool complete = fwrite(raw + offset, 1, bytes, out) == bytes;
++        int close_result = fclose(out);
++        if (!complete || close_result != 0) {
++            ret = ESP_FAIL;
++            goto done;
++        }
++        offset += bytes;
++    }
++    if (offset != LOOM_TRIAL_BYTES) {
++        ret = ESP_ERR_INVALID_SIZE;
++    }
++
++done:
++    free(raw);
++    return ret;
++}

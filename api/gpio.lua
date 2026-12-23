@@ -1,12 +1,17 @@
 -- Loom OS api/gpio.lua
 -- Permission-aware GPIO wrapper over ESP-Claw lua_driver_gpio.
 
-local gpio = require("gpio")
 local errors = require("core.errors")
 local permissions = require("core.permissions")
 
 local M = {}
 local claims = {}
+
+local function backend()
+    local ok, value = pcall(require, "gpio")
+    if ok and type(value) == "table" then return value end
+    return {}
+end
 
 local VALID_MODES = {
     input = true,
@@ -18,6 +23,7 @@ local VALID_MODES = {
 }
 
 local function call_gpio(name, ...)
+    local gpio = backend()
     local fn = gpio[name]
     if type(fn) ~= "function" then
         return nil, errors.new("E_UNSUPPORTED", "GPIO backend does not provide " .. name)
@@ -45,7 +51,7 @@ function M.release_system(pin, owner)
     return true
 end
 
-function M.new(app_record, resources)
+function M.new(app_record, resources, expansion)
     if type(app_record) ~= "table" or type(app_record.manifest) ~= "table" then
         return nil, errors.new("E_INVALID_ARG", "app_record.manifest is required")
     end
@@ -54,6 +60,11 @@ function M.new(app_record, resources)
     end
 
     local api = {}
+    local allowed_pins
+    if expansion then
+        allowed_pins = {}
+        for _, pin in ipairs(expansion) do allowed_pins[pin] = true end
+    end
 
     function api.open(pin, mode)
         if type(pin) ~= "number" or pin < 0 or pin % 1 ~= 0 then
@@ -65,32 +76,41 @@ function M.new(app_record, resources)
 
         local allowed, perm_err = permissions.check(app_record, "gpio", { pin = pin })
         if not allowed then return nil, perm_err end
+        if not resources:is_active() then return nil, errors.new("E_CANCELLED", "App stopped") end
+        if allowed_pins and not allowed_pins[pin] then
+            return nil, errors.new("E_PERMISSION", "GPIO is not an App expansion pin", { pin = pin })
+        end
 
         if claims[pin] then
             return nil, errors.new("E_BUSY", "GPIO pin is already claimed", {
                 pin = pin,
-                owner = claims[pin].owner,
+                owner = type(claims[pin].owner) == "string" and claims[pin].owner or "system",
             })
         end
 
         local _, dir_err = call_gpio("set_direction", pin, mode)
         if dir_err then return nil, dir_err end
 
-        local handle = {
-            pin = pin,
-            mode = mode,
-            closed = false,
-        }
+        local handle = {}
+        local closed = false
         claims[pin] = { owner = app_record.manifest.id, handle = handle }
 
         local function close_handle()
-            if handle.closed then return true end
-            handle.closed = true
+            if closed then return true end
+            local driver = backend()
+            local ok, result
+            if type(driver.close) == "function" then
+                ok, result = pcall(driver.close, pin)
+            else
+                ok, result = pcall(driver.set_direction, pin, "disable")
+            end
+            if not ok or result == false then
+                return nil, errors.new("E_IO", "could not release GPIO", { pin = pin })
+            end
+            closed = true
             if claims[pin] and claims[pin].handle == handle then
                 claims[pin] = nil
             end
-            -- Best-effort release. Official GPIO driver supports "disable".
-            pcall(gpio.set_direction, pin, "disable")
             return true
         end
 
@@ -101,14 +121,14 @@ function M.new(app_record, resources)
         end
 
         function handle:read()
-            if self.closed then
+            if closed or not resources:is_active() then
                 return nil, errors.new("E_BUSY", "GPIO handle is closed", { pin = pin })
             end
             return call_gpio("get_level", pin)
         end
 
         function handle:write(level)
-            if self.closed then
+            if closed or not resources:is_active() then
                 return nil, errors.new("E_BUSY", "GPIO handle is closed", { pin = pin })
             end
             if level ~= 0 and level ~= 1 then
@@ -120,8 +140,9 @@ function M.new(app_record, resources)
         end
 
         function handle:close()
-            resources:remove("gpio", handle, false)
-            return close_handle()
+            local ok, err = close_handle()
+            if ok then resources:remove("gpio", handle, false) end
+            return ok, err
         end
 
         return handle

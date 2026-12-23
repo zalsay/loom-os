@@ -69,6 +69,8 @@ local function build(app_record, resources, apis, is_service)
     if not is_service then
         allowed[#allowed + 1] = "ui"
         allowed[#allowed + 1] = "nav"
+        allowed[#allowed + 1] = "i2c"
+        allowed[#allowed + 1] = "mic"
     end
 
     for _, name in ipairs(allowed) do

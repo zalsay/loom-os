@@ -1,0 +1,180 @@
+--- a/esp-idf/components/nvs_flash/include/nvs.h
++++ b/esp-idf/components/nvs_flash/include/nvs.h
+@@ -55,5 +55,11 @@
+ #define ESP_ERR_NVS_CONTENT_DIFFERS         (ESP_ERR_NVS_BASE + 0x18)  /*!< Internal error; never returned by nvs API functions.  NVS key is different in comparison */
+ 
+-#define NVS_DEFAULT_PART_NAME               "nvs"   /*!< Default partition name of the NVS partition in the partition table */
++/* Migration trial only: the only NVS partition that can be changed. */
++#define NVS_DEFAULT_PART_NAME               "loom_nvs"
++#define NVS_LOOM_TRIAL_ADDRESS              0xb5a000U
++#define NVS_LOOM_TRIAL_SIZE                 0x10000U
++#define NVS_LOOM_LEGACY_PART_NAME           "nvs"
++#define NVS_LOOM_LEGACY_ADDRESS             0x200000U
++#define NVS_LOOM_LEGACY_SIZE                0x10000U
+ 
+ #define NVS_PART_NAME_MAX_SIZE              16   /*!< maximum length of partition name (excluding null terminator) */
+--- a/esp-idf/components/nvs_flash/src/nvs_partition.cpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition.cpp
+@@ -5,6 +5,7 @@
+  */
+ #include "nvs_partition.hpp"
+ #include <cstdlib>
++#include <cstring>
+ #include "esp_log.h"
+ #include "nvs_constants.h"      // For NVS_CONST_PAGE_SIZE
+ #include "nvs.h"
+@@ -49,23 +50,33 @@
+     return esp_partition_read(mESPPartition, src_offset, dst, size);
+ }
+ 
++static bool trial_writable(const esp_partition_t *part)
++{
++    return std::strcmp(part->label, NVS_DEFAULT_PART_NAME) == 0
++        && part->type == ESP_PARTITION_TYPE_DATA
++        && part->subtype == ESP_PARTITION_SUBTYPE_DATA_NVS
++        && part->address == NVS_LOOM_TRIAL_ADDRESS
++        && part->size == NVS_LOOM_TRIAL_SIZE
++        && !part->readonly && !part->encrypted;
++}
++
+ esp_err_t NVSPartition::write_raw(size_t dst_offset, const void* src, size_t size)
+ {
+-    if (block_init_mutation()) {
++    if (block_init_mutation() || !trial_writable(mESPPartition)) {
+         return ESP_ERR_NVS_READ_ONLY;
+     }
+     return esp_partition_write_raw(mESPPartition, dst_offset, src, size);
+ }
+ 
+ esp_err_t NVSPartition::write(size_t dst_offset, const void* src, size_t size)
+ {
+-    if (block_init_mutation()) {
++    if (block_init_mutation() || !trial_writable(mESPPartition)) {
+         return ESP_ERR_NVS_READ_ONLY;
+     }
+     return esp_partition_write(mESPPartition, dst_offset, src, size);
+ }
+ 
+ esp_err_t NVSPartition::erase_range(size_t dst_offset, size_t size)
+ {
+-    if (block_init_mutation()) {
++    if (block_init_mutation() || !trial_writable(mESPPartition)) {
+         return ESP_ERR_NVS_READ_ONLY;
+--- a/esp-idf/components/nvs_flash/src/nvs_partition_manager.cpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition_manager.cpp
+@@ -228,7 +228,9 @@
+ 
+     #define WANTS_WRITE_MODE(mode) ((mode) == NVS_READWRITE || (mode) == NVS_READWRITE_PURGE)
+ 
+-    if (WANTS_WRITE_MODE(open_mode) && const_cast<Partition*>(sHandle->getPart())->get_readonly()) {
++    if (WANTS_WRITE_MODE(open_mode)
++            && (strcmp(part_name, NVS_DEFAULT_PART_NAME) != 0
++                || const_cast<Partition*>(sHandle->getPart())->get_readonly())) {
+         return ESP_ERR_NOT_ALLOWED;
+     }
+ 
+--- a/source/main/main.c
++++ b/source/main/main.c
+@@ -38,6 +38,8 @@
+ #endif
+ #include "time.h"
+ #include "nvs_flash.h"
++#include "nvs.h"
++#include "esp_partition.h"
+ #include "http_server.h"
+ #include "mosaico_camera_service.h"
+ #include "esp_attr.h"
+@@ -915,14 +917,37 @@
+ #endif
+ #endif
+ 
++static bool nvs_partition_matches(const char *label, uint32_t address, uint32_t size,
++                                  bool must_be_writable)
++{
++    const esp_partition_t *part = esp_partition_find_first(
++        ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_NVS, label);
++    return part != NULL && part->address == address && part->size == size
++        && !part->encrypted && (!must_be_writable || !part->readonly);
++}
++
+ static esp_err_t storage_boot_preflight(void)
+ {
+-    ESP_RETURN_ON_ERROR(nvs_flash_init(), TAG,
+-                        "NVS init failed; not erasing or retrying");
++    ESP_RETURN_ON_FALSE(
++        nvs_partition_matches(NVS_LOOM_LEGACY_PART_NAME, NVS_LOOM_LEGACY_ADDRESS,
++                              NVS_LOOM_LEGACY_SIZE, false)
++        && nvs_partition_matches(NVS_DEFAULT_PART_NAME, NVS_LOOM_TRIAL_ADDRESS,
++                                 NVS_LOOM_TRIAL_SIZE, true),
++        ESP_ERR_INVALID_STATE, TAG, "Migration NVS partition geometry mismatch");
++
++    // Reuse the guarded initializer to reject any required legacy repair,
++    // then close the legacy storage before starting any candidate service.
++    ESP_RETURN_ON_ERROR(nvs_flash_init_partition(NVS_LOOM_LEGACY_PART_NAME), TAG,
++                        "Legacy NVS needs recovery or is unreadable");
+     bool pending = false;
+-    ESP_RETURN_ON_ERROR(app_factory_reset_is_pending(&pending), TAG,
++    const esp_err_t marker_err = app_factory_reset_is_pending(&pending);
++    const esp_err_t close_err = nvs_flash_deinit_partition(NVS_LOOM_LEGACY_PART_NAME);
++    ESP_RETURN_ON_ERROR(marker_err, TAG,
+                         "Cannot read factory-reset state");
++    ESP_RETURN_ON_ERROR(close_err, TAG, "Could not close legacy NVS");
+     ESP_RETURN_ON_FALSE(!pending, ESP_ERR_INVALID_STATE, TAG,
+                         "Pending factory reset preserved; refusing migration boot");
+-    return ESP_OK;
++    ESP_RETURN_ON_ERROR(nvs_flash_init(), TAG,
++                        "Trial NVS init failed; not erasing or retrying");
++    return ESP_OK;
+ }
+--- a/source/main/app_factory_reset.c
++++ b/source/main/app_factory_reset.c
+@@ -25,7 +25,7 @@
+     *ret_pending = false;
+ 
+     nvs_handle_t nvs = 0;
+-    esp_err_t err = nvs_open(
++    esp_err_t err = nvs_open_from_partition(NVS_LOOM_LEGACY_PART_NAME,
+         FACTORY_RESET_NVS_NAMESPACE, NVS_READONLY, &nvs);
+     if (err == ESP_ERR_NVS_NOT_FOUND) {
+         return ESP_OK;
+--- a/source/boards/esp_mosaico/setup_nand_flash.c
++++ b/source/boards/esp_mosaico/setup_nand_flash.c
+@@ -340,7 +340,7 @@
+         .blockdev = handle->wl_bdl,
+         // A mount error is not evidence that an existing NAND is empty.
+         .format_if_mount_failed = false,
+-        .read_only = false,
++        .read_only = true,
+         .dont_mount = false,
+         .grow_on_mount = false,
+     };
+--- a/source/managed_components/espressif__spi_nand_flash/src/nand_wl_blockdev.c
++++ b/source/managed_components/espressif__spi_nand_flash/src/nand_wl_blockdev.c
+@@ -137,5 +137,8 @@
+ static esp_err_t spi_nand_flash_wl_blockdev_sync(esp_blockdev_handle_t handle)
+ {
++    if (handle->device_flags.read_only) {
++        return ESP_OK; // No outstanding writes; do not checkpoint Dhara.
++    }
+     spi_nand_flash_device_t *dev_handle = (spi_nand_flash_device_t *)((esp_blockdev_handle_t)handle->ctx)->ctx;
+     return spi_nand_flash_sync(dev_handle);
+ }
+@@ -155,6 +158,9 @@
+ 
+     switch (cmd) {
+     case ESP_BLOCKDEV_CMD_MARK_DELETED: {
++        if (handle->device_flags.read_only) {
++            return ESP_ERR_NOT_SUPPORTED;
++        }
+         esp_blockdev_cmd_arg_erase_t *trim_arg = (esp_blockdev_cmd_arg_erase_t *)args;
+         uint32_t page_size = (uint32_t)handle->geometry.write_size;
+         if (page_size == 0) {
+@@ -263,7 +269,7 @@
+     }
+     blockdev->ctx = (void *)nand_bdl;
+ 
+-    blockdev->device_flags.read_only = 0;
++    blockdev->device_flags.read_only = 1;
+     blockdev->device_flags.encrypted = 0;
+     blockdev->device_flags.erase_before_write = 0;
+     blockdev->device_flags.and_type_write = 0;

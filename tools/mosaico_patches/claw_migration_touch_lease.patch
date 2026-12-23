@@ -1,0 +1,17 @@
+--- a/components/display_service/src/display_service.c
++++ b/components/display_service/src/display_service.c
+@@ -842,10 +842,13 @@
+         ESP_ERR_TIMEOUT, TAG, "touch registration query busy");
+ 
+     struct display_service_session_t *session = &s_display.sessions[0];
++    // A registered driver does not prove this session still owns input.
+     if (display_service_session_valid_internal(session) &&
+             !session->closing &&
+-            session->mode == DISPLAY_SERVICE_MODE_EXCLUSIVE_LVGL) {
++            session->mode == DISPLAY_SERVICE_MODE_EXCLUSIVE_LVGL &&
++            s_display.present_lease.state == DISPLAY_PRESENT_LEASE_ACTIVE &&
++            display_service_presenter_validate(session, session->producer_generation)) {
+         *registered = session->lvgl_touch_indev != NULL;
+     }
+     xSemaphoreGive(s_display.present_handoff_mutex);
+     return ESP_OK;
