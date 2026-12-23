@@ -1,31 +1,15 @@
-﻿return {
-    on_create = function(ctx, args)
-        local lv = ctx.ui.lv
-        local root = ctx.ui.root
-
-
-        root:set_flex({
-            flow = "column",
-            main = "center",
-            cross = "center",
-        })
-
-
-        lv.label(root, {
-            text = "Hello Loom OS",
-            text_color = "#ffffff",
-        })
-
-
-        local home = lv.button(root, {
-            text = "Home",
-            w = 160,
-            h = 48,
-        })
-
-
-        home:on("clicked", function()
-            ctx.nav.home()
-        end)
+-- An independent Loom App. Its launch count lives in App-private storage.
+return {
+    on_create = function(ctx)
+        local previous, err = ctx.storage.read_text("visits.txt")
+        assert(previous or err.code == "E_NOT_FOUND")
+        local visits = (tonumber(previous) or 0) + 1
+        assert(ctx.storage.write_text("visits.txt", tostring(visits)))
+        ctx.ui.kit().show {
+            title = "Hello", badge = "APP",
+            card = {title = "Hello Loom OS", detail = "Opened " .. visits .. (visits == 1 and " time" or " times"),
+                note = "Saved on this device."},
+            actions = {{label = "Back to Loom", primary = true, onPress = ctx.nav.home}},
+        }
     end,
 }

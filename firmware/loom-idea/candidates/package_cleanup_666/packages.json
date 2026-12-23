@@ -1,0 +1,58 @@
+[
+  {
+    "path": "packages/org.loom-os.qa-a5-558-a.json",
+    "size": 1717,
+    "sha256": "83758243f71baece5bf27329f2cafc85e0c10cde15b47c6b7891f035afbd29b7",
+    "action": "remove",
+    "source": "2026-12-18-ep04-idea-558-a5-prep/待测包/org.loom-os.qa-a5-558-a.json"
+  },
+  {
+    "path": "packages/org.loom-os.qa-a5-558-b.json",
+    "size": 1717,
+    "sha256": "f354136267a1bf77e60ddcff3dff68491dbfe92759fbb0f6f0be8ba9f508d16b",
+    "action": "remove",
+    "source": "2026-12-18-ep04-idea-558-a5-prep/待测包/org.loom-os.qa-a5-558-b.json"
+  },
+  {
+    "path": "packages/org.loom-os.reef.json",
+    "size": 15400,
+    "sha256": "3b3ee21e0eff883722f01b4b22bd40bdaf58789a1dbb6a2205f8b1da1283d365",
+    "action": "remove",
+    "source": "2026-12-20-ep04-idea-649-reef/org.loom-os.reef.json"
+  },
+  {
+    "path": "http-inbox/org.loom-os.reef.http.json",
+    "size": 15404,
+    "sha256": "aef3ac5fc80b5370e37747122088f0f1b3897a5528e8d358f2da120da5b02b0c",
+    "action": "remove",
+    "source": "2026-12-20-ep04-idea-651-install-650/org.loom-os.reef.http.json"
+  },
+  {
+    "path": "http-inbox/org.loom-os.noel.json",
+    "size": 14436,
+    "sha256": "e182b62e4962e60c9eee0eb18b7aadc45301faf32a6094360ef69fe356deebac",
+    "action": "remove",
+    "source": "2026-12-20-ep04-idea-662-noel/org.loom-os.noel.json"
+  },
+  {
+    "path": "http-inbox/org.loom-os.noel.black.json",
+    "size": 11296,
+    "sha256": "4d8b93f4cbd632680cb36777190b4e1adc0c783eeb5821c0fddc478016956c73",
+    "action": "remove",
+    "source": "2026-12-20-ep04-idea-663-noel-black/org.loom-os.noel.black.json"
+  },
+  {
+    "path": "http-inbox/org.loom-os.noel.lite.json",
+    "size": 12433,
+    "sha256": "cbe9cc2ff5212383a9f3130a33588333d123751e513e98955e8179b6a8aed621",
+    "action": "keep",
+    "source": "2026-12-20-ep04-idea-664-noel-smooth/org.loom-os.noel.lite.json"
+  },
+  {
+    "path": "http-inbox/org.loom-os.reef.lite.json",
+    "size": 17624,
+    "sha256": "0e075c8efc4a3abfc410c106b051c40a829158a58d5bc0f1e3114f81c22475a2",
+    "action": "keep",
+    "source": "2026-12-20-ep04-idea-665-reef-smooth/org.loom-os.reef.lite.json"
+  }
+]

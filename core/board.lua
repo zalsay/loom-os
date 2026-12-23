@@ -1,11 +1,21 @@
 ﻿-- Loom OS core/board.lua
-local board_manager = require("board_manager")
 local errors = require("core.errors")
 
 
 local M = {}
 local current_adapter, current_info
 local KNOWN = { mosaico = "boards.mosaico" }
+
+local function board_info()
+    local ok, manager = pcall(require, "board_manager")
+    if not ok or type(manager) ~= "table" or type(manager.get_board_info) ~= "function" then
+        return { name = "ESP-Mosaico", chip = "ESP32-S31", version = "CoreBoard V1.0" }
+    end
+    local got, info = pcall(manager.get_board_info)
+    return got and type(info) == "table" and info or {
+        name = "ESP-Mosaico", chip = "ESP32-S31", version = "CoreBoard V1.0"
+    }
+end
 
 
 function M.load(id)
@@ -19,17 +29,19 @@ function M.load(id)
             board=id, cause=tostring(adapter)
         })
     end
-    local info = {}
-    local iok, value = pcall(board_manager.get_board_info)
-    if iok and type(value) == "table" then info = value end
+    local info = board_info()
     current_adapter, current_info = adapter, info
     return adapter, info
 end
 
 
 function M.detect()
-    local ok, info = pcall(board_manager.get_board_info)
-    if not ok or type(info) ~= "table" then
+    local ok, manager = pcall(require, "board_manager")
+    if not ok or type(manager) ~= "table" or type(manager.get_board_info) ~= "function" then
+        return nil, errors.new("E_UNSUPPORTED", "board detection is unavailable")
+    end
+    local got, info = pcall(manager.get_board_info)
+    if not got or type(info) ~= "table" then
         return nil, errors.new("E_IO", "board_manager.get_board_info() failed", {
             cause=tostring(info)
         })

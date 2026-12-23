@@ -1,0 +1,20 @@
+{
+  "mode": "new server-auth TLS + dedicated browser grant; previous dated mTLS unchanged",
+  "main_app_bytes": 2030800,
+  "main_app_capacity": 2031616,
+  "remaining_bytes": 816,
+  "native_credential_gate_linked": true,
+  "native_save_form_decoder_linked": true,
+  "firmware_has_real_credentials": false,
+  "native_model_save_serialized_with_board_settings": true,
+  "production_identity_provisioner_and_listener_start_connected": false,
+  "device_io": 0,
+  "public_port_entry_linked": true,
+  "public_never_has_submit": true,
+  "only_real_https_ready_ip_can_be_advertised": true,
+  "sta_loss_removes_discovery_and_blocks_save": true,
+  "existing_config_guide_preserved_when_tls_unready": true,
+  "browser_enrollment_and_device_certificate_provisioning_unimplemented": true,
+  "external_resource_install_unapproved": true,
+  "firmware_release_ready": false
+}

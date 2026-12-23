@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "input_bytes": 69937,
+  "compressed_sha256": "f2b74415ccd49f2e8c2669a8892c0165386fe12afb8c56d0adee82cda56ba673",
+  "decoded_sha256": "06365afc0ae1c43af2fa389f32d74591cfd576511256c81585d72e6cce8b8220",
+  "accepted_byte_exact_payload": true,
+  "missing_short_oversized_corrupt_symlink_rejected": true,
+  "allocation_failure_rejected": true,
+  "device_io": 0,
+  "staged_on_device": false
+}

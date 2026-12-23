@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "api": "0.1",
+  "id": "org.loom-os.hardware-check",
+  "name": "HW Check",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "min_loom_os": "0.1.1"
+}

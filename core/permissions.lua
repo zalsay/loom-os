@@ -4,6 +4,31 @@
 local errors = require("core.errors")
 
 local M = {}
+local foreground_grants = { ui = true, lvgl = true, network = true, sensor = true,
+    gpio = true, i2c = true, microphone = true }
+local foreground = setmetatable({}, { __mode = "k" })
+
+function M.foreground(record, resources)
+    local scoped = { manifest = record.manifest }
+    foreground[scoped] = resources
+    return scoped
+end
+
+function M.is_foreground_capability(name)
+    return foreground_grants[name] == true
+end
+
+function M.check_foreground_manifest(manifest)
+    if manifest.services ~= nil then
+        return nil, errors.new("E_PERMISSION", "Loom packages cannot declare background services")
+    end
+    for name, rule in pairs(manifest.permissions or {}) do
+        if rule ~= false and not foreground_grants[name] then
+            return nil, errors.new("E_PERMISSION", "capability is outside the App defaults")
+        end
+    end
+    return true
+end
 
 local function manifest_of(app)
     if type(app) ~= "table" then
@@ -39,6 +64,13 @@ function M.check(app, capability, detail)
     local manifest = manifest_of(app)
     if not manifest then
         return false, errors.new("E_INVALID_ARG", "App manifest is required")
+    end
+
+    if foreground[app] and foreground_grants[capability] then
+        if not foreground[app]:is_active() then
+            return false, errors.new("E_CANCELLED", "App instance is no longer active")
+        end
+        return true
     end
 
     local permissions = manifest.permissions or {}

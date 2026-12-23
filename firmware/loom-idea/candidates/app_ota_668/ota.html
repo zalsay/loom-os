@@ -1,0 +1,34 @@
+<section id="ota">
+<h2>OTA · Download App</h2>
+<p>Send a direct link to a LoomOS App (.json, up to 64 KiB). The device downloads it over Wi-Fi when you tap Download.</p>
+<form id="ota-form" autocomplete="off">
+<label>App URL<input type="url" id="ota-url" required maxlength="768" spellcheck="false" autocapitalize="none" placeholder="https://example.com/app.json"></label>
+<button type="submit">Send link to device</button>
+<p role="status" aria-live="polite" id="ota-result"></p>
+</form>
+<script>
+document.getElementById('ota-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button');
+  const result = document.getElementById('ota-result');
+  button.disabled = true;
+  try {
+    const link = new URL(document.getElementById('ota-url').value.trim());
+    if (!['https:', 'http:'].includes(link.protocol) || link.username || link.password || link.hash) {
+      result.textContent = 'Use a direct HTTP or HTTPS link without credentials or a fragment.';
+      return;
+    }
+    result.textContent = 'Sending link…';
+    const reply = await fetch('/loom/ota', {
+      method: 'POST', credentials: 'omit', redirect: 'error',
+      headers: {'Content-Type':'text/uri-list'}, body: link.href
+    });
+    result.textContent = await reply.text() || 'Could not send the link.';
+  } catch {
+    result.textContent = 'Check the URL and device connection.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</section>

@@ -1,0 +1,32 @@
+/tmp/loom-prestage-proof.BiZ3N7/stage_s31.o  :
+section                      size   addr
+.text                           0      0
+.data                           0      0
+.bss                            0      0
+.text.l617_vfs_create         140      0
+.text.l617_vfs_dir             26      0
+.text.l617_vfs_exact          248      0
+.text.l617_verify_seal         48      0
+.text.l617_vfs_entry           68      0
+.text.l617_vfs_promote         50      0
+.rodata.probe_stage.str1.4    141      0
+.text.probe_stage             470      0
+.text.probe_clock             342      0
+.rodata.str1.4                173      0
+.srodata.slots.0                8      0
+.sbss.l617_staging_owner        1      0
+.rodata.l617_pack_sha          32      0
+.comment                       48      0
+.note.GNU-stack                 0      0
+.riscv.attributes             111      0
+Total                        1906
+
+
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:51:13:l617_vfs_create	48	static
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:63:13:l617_vfs_dir	16	static
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:36:13:l617_vfs_exact	512	static
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:15:13:l617_verify_seal	48	static
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:19:18:l617_vfs_entry	112	static
+firmware/loom-idea/candidates/board_https_publish_plan/stage_release_vfs.inc:64:13:l617_vfs_promote	32	static
+/tmp/loom-prestage-proof.BiZ3N7/stage_s31.c:3:13:probe_stage	48	static
+/tmp/loom-prestage-proof.BiZ3N7/stage_s31.c:4:6:probe_clock	32	static

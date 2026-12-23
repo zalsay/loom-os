@@ -165,7 +165,10 @@ func serve(args []string) error {
 		fmt.Println("Development log endpoint enabled.")
 	}
 	fmt.Println("Production deployment must put this service behind HTTPS termination.")
-	server := &http.Server{Addr: address, Handler: withDebugRoutes(releaseHandler(store), debug), ReadHeaderTimeout: 10 * time.Second}
+	mux := http.NewServeMux()
+	mux.Handle("/store/", &appStore{dir: filepath.Join(store.Root, "app-store"), token: os.Getenv("LOOM_APP_PUBLISH_TOKEN")})
+	mux.Handle("/", withDebugRoutes(releaseHandler(store), debug))
+	server := &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	return server.ListenAndServe()
 }
 

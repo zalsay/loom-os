@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Model · LoomOS</title>
+<style>
+:root{color-scheme:dark;--ground:#121212;--field:#272727;--ink:#f5f3ef;--muted:#c8c3bc;--accent:#ffc484}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{max-width:38rem;margin:auto;padding:1.5rem 1rem 2.5rem}header b{color:var(--accent)}h1{font-size:1.8rem;margin:.3rem 0}p{margin:0 0 1rem;color:var(--muted)}label{display:block;margin:0 0 .85rem}input:not([type=radio]),select{display:block;width:100%;padding:.65rem;margin-top:.2rem;border:0;border-radius:.3rem;background:var(--field);color:var(--ink);font:inherit}fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:.4rem}.key-choice{display:flex;gap:1rem;flex-wrap:wrap}.key-choice label{margin:0}.key-choice input{accent-color:var(--accent)}button{background:var(--accent);color:var(--ground);font:700 1rem system-ui;border:0;padding:.75rem 1.5rem;border-radius:.3rem}a{color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
+<main>
+<header><b>LoomOS</b><h1>AI Model</h1></header>
+<p>Save model settings directly to this board. No model request is sent.</p>
+<form action="/loom/config" method="post" autocomplete="off">
+<label>Provider<select name="p"><option value="0">OpenAI</option><option value="1">Anthropic</option><option value="2">Gemini</option><option value="3">Compatible</option></select></label>
+<label>HTTPS endpoint<input name="u" type="url" required maxlength="128" spellcheck="false"></label>
+<label>Model name<input name="m" required maxlength="64" spellcheck="false"></label>
+<label>Thinking depth<select name="e" aria-describedby="depth-note"><option value="0">Provider default</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></label>
+<p id="depth-note">Non-default depths are available for OpenAI o3, o3-mini and o4-mini.</p>
+<fieldset><legend>API key</legend><div class="key-choice">
+<label><input type="radio" name="r" value="0" checked> Keep saved key</label>
+<label><input type="radio" name="r" value="1"> Use this key</label></div>
+<label>New key<input name="k" type="password" autocomplete="new-password" maxlength="192" spellcheck="false"></label>
+</fieldset>
+<button type="submit">Save</button>
+</form>
+</main>
+</html>

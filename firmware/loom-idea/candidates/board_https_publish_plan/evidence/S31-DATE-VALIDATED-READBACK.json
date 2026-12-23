@@ -1,0 +1,28 @@
+{
+  "certificate_validity_code_linked": true,
+  "date_functions_sizes": {
+    "esp_tls_server_session_create": 10,
+    "httpd_ssl_start": 296,
+    "mbedtls_platform_gmtime_r": 54,
+    "mbedtls_x509_crt_verify_restartable": 22,
+    "mbedtls_x509_time_cmp": 72,
+    "mbedtls_x509_time_gmtime": 64
+  },
+  "trusted_time_source_configured": false,
+  "real_certificate_registered": false,
+  "authentication_runtime_tested_on_board": false,
+  "gate_before_system_mount_linked": true,
+  "system_assets_verified": 74,
+  "baseline_html_and_fonts_unchanged": true,
+  "main_app_bytes": 2028048,
+  "main_app_capacity_bytes": 2031616,
+  "main_app_remaining_bytes": 3568,
+  "candidate_is_not_released": true,
+  "boot_and_model_write_not_verified_on_board": true,
+  "archive_no_candidate_binary": true,
+  "elf_hash": "b05e19432aa53916664f8a7e2673020d8d010e3d97e676cb4d3066cd9b93c0a5",
+  "sdk_config_hash": "b3c3d5d150f62e577da4c5be986bf1cc9cefa9f2dda00150a575af503f422dfb",
+  "board_accesses": 0,
+  "nand_writes": 0,
+  "flash_operations": 0
+}

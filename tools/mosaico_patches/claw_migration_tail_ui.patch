@@ -1,0 +1,174 @@
+--- a/components/mosaic_ui/CMakeLists.txt
++++ b/components/mosaic_ui/CMakeLists.txt
+@@ -42,7 +42,8 @@
+                  ${MOSAIC_APP_INCLUDE_DIRS}
+                  "${CMAKE_CURRENT_BINARY_DIR}/generated"
+     REQUIRES
+         esp_timer
++        esp_partition
+         freertos
+         pthread
+         cjson
+@@ -68,6 +69,23 @@
+ gsp_enable_freetype()
+ 
+ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
++    # The overlay is for the tail layout only. Do not package against 526's UI slot.
++    set(MOSAIC_UI_ASSETS_PARTITION "loom_ui")
++    partition_table_get_partition_info(ui_partition "--partition-name ${MOSAIC_UI_ASSETS_PARTITION}"
++                                       "type;subtype;offset;size")
++    separate_arguments(ui_partition UNIX_COMMAND "${ui_partition}")
++    list(LENGTH ui_partition ui_partition_fields)
++    if(NOT ui_partition_fields EQUAL 4)
++        message(FATAL_ERROR "Migration requires the loom_ui partition")
++    endif()
++    list(POP_FRONT ui_partition ui_type ui_subtype ui_offset ui_size)
++    if(NOT ui_type EQUAL 1 OR NOT ui_subtype EQUAL 65)
++        message(FATAL_ERROR "Migration requires loom_ui data subtype 0x41")
++    endif()
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE
++        MOSAIC_UI_ASSETS_PARTITION="${MOSAIC_UI_ASSETS_PARTITION}"
++        MOSAIC_UI_ASSETS_OFFSET=${ui_offset}
++        MOSAIC_UI_ASSETS_SIZE=${ui_size})
+     include("${MOSAIC_MAIN_DIR}/common/mosaic_scene_build.cmake")
+     mosaic_setup_bundle_generation(
+         "${MOSAIC_MAIN_DIR}"
+@@ -74,7 +92,7 @@
+         "${CMAKE_CURRENT_BINARY_DIR}"
+         ${COMPONENT_LIB})
+ 
+-    set(UI_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}/ui_apps")
++    set(UI_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}/${MOSAIC_UI_ASSETS_PARTITION}")
+     set(UI_ASSET_FILES ${MOSAIC_LINKED_BUNDLES})
+     list(APPEND UI_ASSET_FILES "${MOSAIC_FONT_CATALOG}")
+     set(UI_ASSET_NAMES ${MOSAIC_APP_BUNDLE_NAMES})
+@@ -112,16 +130,15 @@
+         ${UI_STAGE_COMMANDS}
+         # Concrete file dependencies make Ninja restage a bundle whenever
+         # scene generation changes it.  A target-only dependency orders the
+-        # steps but can leave an older file in ui_apps.
++        # steps but can leave an older file in the staging directory.
+         DEPENDS mosaic_ui_bundles ${UI_ASSET_FILES} ${MOSAIC_APP_LOGIC_FILES}
+-        COMMENT "mosaic: staging ui_apps partition assets"
++        COMMENT "mosaic: staging ${MOSAIC_UI_ASSETS_PARTITION} partition assets"
+         VERBATIM)
+ 
+     add_custom_target(mosaic_ui_stage_assets DEPENDS ${UI_STAGED_FILES})
+     add_dependencies(${COMPONENT_LIB} mosaic_ui_stage_assets)
+ 
+     spiffs_create_partition_assets(
+-        ui_apps
++        "${MOSAIC_UI_ASSETS_PARTITION}"
+         "${UI_ASSETS_DIR}"
+-        FLASH_IN_PROJECT
+         MMAP_FILE_SUPPORT_FORMAT ".gspb,.lua"
+--- a/components/mosaic_ui/core/mosaic_esp_platform.c
++++ b/components/mosaic_ui/core/mosaic_esp_platform.c
+@@ -17,7 +17,7 @@
+ #include "gsp/gsp_font_catalog.h"
+ #include "mosaic_app_shell.h"
+ #include "mosaic_logic.h"
++#include "esp_partition.h"
+ 
+-#define MOSAIC_UI_ASSETS_PARTITION "ui_apps"
+ #define MOSAIC_ASSET_NAME_MAX 32U
+ #define MOSAIC_POINTER_SAMPLE_DELTA 12
+@@ -116,11 +116,30 @@
+     return ESP_OK;
+ }
+ 
++esp_err_t mosaic_ui_check_assets_partition(void)
++{
++    // Match the exact entry that the MMAP library would open by label.
++    const esp_partition_t* part = esp_partition_find_first(
++        ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY,
++        MOSAIC_UI_ASSETS_PARTITION);
++    if (part == NULL) {
++        return ESP_ERR_NOT_FOUND;
++    }
++    if (part->type != ESP_PARTITION_TYPE_DATA || part->subtype != 0x41
++        || part->address != MOSAIC_UI_ASSETS_OFFSET
++        || part->size != MOSAIC_UI_ASSETS_SIZE) {
++        return ESP_ERR_INVALID_STATE;
++    }
++    return ESP_OK;
++}
++
+ static esp_err_t open_assets(mosaic_esp_platform_handle_t platform)
+ {
+     if (platform->assets != NULL) {
+         return ESP_OK;
+     }
++    ESP_RETURN_ON_ERROR(mosaic_ui_check_assets_partition(), "mosaic_platform",
++                        "unexpected UI assets partition");
+     const mmap_assets_config_t config = {
+         .partition_label = MOSAIC_UI_ASSETS_PARTITION,
+         .max_files = 0,
+--- a/components/mosaic_ui/include/mosaic_ui.h
++++ b/components/mosaic_ui/include/mosaic_ui.h
+@@ -27,6 +27,8 @@
+  * esp_board_manager_init). Does not start LVGL / display_service.
+  */
+ esp_err_t mosaic_ui_start(void);
++/** Read-only geometry check; validates the entry used by the MMAP reader. */
++esp_err_t mosaic_ui_check_assets_partition(void);
+ /** Queue one Back operation; safe to call from a board-button callback. */
+ esp_err_t mosaic_ui_back(void);
+ /** Queue AI Create as the active App; safe to call from a board-button callback. */
+--- a/main/main.c
++++ b/main/main.c
+@@ -1109,6 +1109,16 @@
+     ESP_LOGI(TAG, "ESP-Claw version: %s", claw_get_version());
+     ESP_LOGI(TAG, "ESP-Claw git version: %s", claw_get_git_version());
+     ESP_LOGI(TAG, "Edge Agent version: %s", edge_agent_get_version());
++#if CONFIG_APP_CLAW_MOSAIC_GSP_ENABLE
++    const esp_err_t ui_partition_err = mosaic_ui_check_assets_partition();
++    if (ui_partition_err != ESP_OK) {
++        ESP_LOGE(TAG, "Migration UI partition invalid; stopping before storage init: %s",
++                 esp_err_to_name(ui_partition_err));
++        return;
++    }
++#else
++#error "Loom tail migration requires Mosaic GSP UI"
++#endif
+     if (storage_boot_preflight() != ESP_OK) {
+         // Do not reboot into the same destructive/error path.
+         return;
+--- a/third-party/esp-claw/components/common/settings/settings_store.c
++++ b/third-party/esp-claw/components/common/settings/settings_store.c
+@@ -31,27 +31,22 @@
+         return ESP_ERR_INVALID_ARG;
+     }
+ 
+-    if (strlcpy(s_namespace, config->namespace_name, sizeof(s_namespace)) >= sizeof(s_namespace)) {
++    if (strlen(config->namespace_name) >= sizeof(s_namespace)) {
+         return ESP_ERR_INVALID_SIZE;
+     }
+ 
+-    s_initialized = true;
+-
+     nvs_handle_t handle;
+-    esp_err_t err = settings_store_open(NVS_READONLY, &handle);
++    esp_err_t err = nvs_open(config->namespace_name, NVS_READONLY, &handle);
+     if (err == ESP_OK) {
+         nvs_close(handle);
+-        return ESP_OK;
++    } else if (err != ESP_ERR_NVS_NOT_FOUND) {
++        return err;
+     }
+ 
+-    if (err == ESP_ERR_NVS_NOT_FOUND) {
+-        err = settings_store_open(NVS_READWRITE, &handle);
+-        if (err == ESP_OK) {
+-            nvs_close(handle);
+-        }
+-    }
+-
+-    return err;
++    // A missing namespace already reads as defaults; don't create it at boot.
++    strlcpy(s_namespace, config->namespace_name, sizeof(s_namespace));
++    s_initialized = true;
++    return ESP_OK;
+ }
+ 
+ esp_err_t settings_store_get_string(const char *key,

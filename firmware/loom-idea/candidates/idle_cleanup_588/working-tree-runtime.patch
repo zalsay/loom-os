@@ -1,0 +1,154 @@
+--- a/main.lua
++++ b/main.lua
+@@ -5,7 +5,6 @@
+ local owner = boot_context.idea_owner
+ local voice = boot_context.idea_voice
+ 
+-local paths_mod = require("core.paths")
+ local apps = require("core.apps")
+ local board = require("core.board")
+ local mosaico_imu = require("boards.mosaico_imu")
+@@ -42,16 +41,14 @@
+     }))
+ end
+ 
+-local paths, err = paths_mod.resolve()
+-assert(paths, err and err.message or "failed to resolve Loom OS paths")
+-assert(paths_mod.ensure_layout(paths))
+-assert(autostart.configure({ data_root = paths.data_root }))
+-local debug_ok, debug_err = remote_debug.configure(paths)
+-if not debug_ok then print("Loom OS remote debug disabled:", debug_err) end
+-remote_debug.write("INFO", "runtime", "boot", boot_context.version or "unknown")
+-
+-local scan, scan_err = apps.scan()
++local scan, scan_err = apps.scan(nil, function(paths)
++    assert(autostart.configure({ data_root = paths.data_root }))
++    local debug_ok, debug_err = remote_debug.configure(paths)
++    if not debug_ok then print("Loom OS remote debug disabled:", debug_err) end
++    remote_debug.write("INFO", "runtime", "boot", boot_context.version or "unknown")
++end)
+ assert(scan, scan_err and scan_err.message or "App scan failed")
++local paths = scan.paths
+ 
+ local board_adapter, board_info = board.load("mosaico")
+ assert(board_adapter, board_info and board_info.message or "Mosaico board adapter failed")
+@@ -94,7 +91,7 @@
+ local function show_launcher()
+     close_launcher()
+     ui_runtime.set_title("Loom OS")
+-    launcher_view = launcher.show(ui, apps.list(), nav, apps, owner and exit_to_idea, voice)
++    launcher_view = launcher.show(ui, nil, nav, apps, owner and exit_to_idea, voice)
+ end
+ 
+ local system_options = board_adapter.system_options({now_ms = owner and owner.monotonic_ms})
+@@ -212,7 +209,7 @@
+         http_control.poll()
+         if type(settings_screen.tick) == "function" then settings_screen.tick() end
+ 
+-        local _, timer_failures = timers.tick()
++        local _, timer_failures = timers.tick(nil, true)
+         if timer_failures and #timer_failures > 0 then
+             for _, timer_err in ipairs(timer_failures) do
+                 print("Loom OS timer error:", timer_err.message)
+--- a/core/apps.lua
++++ b/core/apps.lua
+@@ -102,7 +102,7 @@
+     }
+ end
+ 
+-function M.scan(options)
++function M.scan(options, on_layout_ready)
+     options = options or {}
+ 
+     local paths, err = paths_mod.resolve()
+@@ -114,6 +114,10 @@
+     if not ok then
+         return nil, err
+     end
++
++    -- Boot services need the initialized directories before discovery. Later
++    -- independent scans repeat layout validation and do not run boot services.
++    if on_layout_ready then on_layout_ready(paths) end
+ 
+     local entries
+     entries, err = listdir(paths.apps)
+--- a/core/timers.lua
++++ b/core/timers.lua
+@@ -80,28 +80,34 @@
+     return true
+ end
+ 
+-function M.tick(max_callbacks)
++function M.tick(max_callbacks, omit_empty_failures)
+     local now, err = now_ms()
+     if not now then return nil, err end
+ 
+     max_callbacks = max_callbacks or 32
+-    local due = {}
++    local due
+     for id, timer in pairs(timers) do
+         if not timer.cancelled and timer.due_at <= now then
++            if not due then due = {} end
+             due[#due + 1] = id
+         end
+     end
+ 
+-    table.sort(due, function(a, b)
+-        local ta, tb = timers[a], timers[b]
+-        if not ta then return false end
+-        if not tb then return true end
+-        if ta.due_at == tb.due_at then return a < b end
+-        return ta.due_at < tb.due_at
+-    end)
++    -- Keep the default API's fresh empty result for existing callers. The
++    -- event loop opts out; it handles nil and still receives every error.
++    local failures = not omit_empty_failures and {} or nil
++    if not due then return 0, failures end
++    if #due > 1 then
++        table.sort(due, function(a, b)
++            local ta, tb = timers[a], timers[b]
++            if not ta then return false end
++            if not tb then return true end
++            if ta.due_at == tb.due_at then return a < b end
++            return ta.due_at < tb.due_at
++        end)
++    end
+ 
+     local ran = 0
+-    local failures = {}
+     for _, id in ipairs(due) do
+         if ran >= max_callbacks then break end
+         local timer = timers[id]
+@@ -120,6 +126,7 @@
+ 
+             local ok, callback_err = pcall(timer.callback)
+             if not ok then
++                if not failures then failures = {} end
+                 failures[#failures + 1] = errors.new("E_CRASH", "timer callback failed", {
+                     timer_id = id,
+                     cause = tostring(callback_err),
+--- a/core/notifications.lua
++++ b/core/notifications.lua
+@@ -44,7 +44,8 @@
+     return true
+ end
+ 
+-function M.drain_actions(limit)
++function M.drain_actions(limit, omit_empty)
++    if omit_empty and #actions == 0 then return nil end
+     local out = {}
+     limit = limit or 16
+     while #actions > 0 and #out < limit do
+--- a/ui/notification_center.lua
++++ b/ui/notification_center.lua
+@@ -44,7 +44,9 @@
+ end
+ 
+ function M.process(ui_state)
+-    for _, action in ipairs(notifications.drain_actions()) do
++    local actions = notifications.drain_actions(nil, true)
++    if not actions then return end
++    for _, action in ipairs(actions) do
+         if action.type == "show" then
+             show(ui_state, action.item)
+         elseif action.type == "dismiss" and current and current.id == action.id then

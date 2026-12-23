@@ -1,0 +1,57 @@
+{
+  "result": "PASS",
+  "faults": [
+    {
+      "page_bytes": 2048,
+      "name_max": 64,
+      "older_package_present": false,
+      "fault_cases": 138,
+      "new_visible_only_after_commit": 5
+    },
+    {
+      "page_bytes": 2048,
+      "name_max": 64,
+      "older_package_present": true,
+      "fault_cases": 126,
+      "new_visible_only_after_commit": 5
+    },
+    {
+      "page_bytes": 4096,
+      "name_max": 255,
+      "older_package_present": false,
+      "fault_cases": 87,
+      "new_visible_only_after_commit": 5
+    },
+    {
+      "page_bytes": 4096,
+      "name_max": 255,
+      "older_package_present": true,
+      "fault_cases": 75,
+      "new_visible_only_after_commit": 5
+    },
+    {
+      "fault_cases_total": 426,
+      "single_interrupted_attempt_recovered": true
+    }
+  ],
+  "uses_actual_production_engine": true,
+  "seal": "f2b74415ccd49f2e8c2669a8892c0165386fe12afb8c56d0adee82cda56ba673",
+  "all_preserved": [
+    "original system bundle",
+    "App A",
+    "App B",
+    "package A",
+    "package B",
+    "pairing fixture",
+    "Wi-Fi record fixture",
+    "model profile fixture"
+  ],
+  "missing_before_promote": true,
+  "unauthorized_refused": true,
+  "bad_source_refused": true,
+  "two_stale_slots_preserved": true,
+  "complete_stage_resumed": true,
+  "root_whitelisted_new_resource_only": true,
+  "physical_flash": 0,
+  "device_io": 0
+}

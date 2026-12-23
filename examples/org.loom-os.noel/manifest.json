@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "api": "0.1",
+  "id": "org.loom-os.noel",
+  "name": "Noel 3D",
+  "version": "1.1.0",
+  "entry": "main.lua",
+  "min_loom_os": "0.1.0",
+  "permissions": {}
+}

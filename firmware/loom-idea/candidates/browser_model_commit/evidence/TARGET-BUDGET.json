@@ -1,0 +1,23 @@
+{
+  "closure": "static-only; actual HTTPS feature has not been linked or tested",
+  "baseline_elf_sha256": "f7c8a805b98a898a002b68aa6be7e8289f756ffda92e3bebb5a97a0d6e3816cf",
+  "sdk_archive_sha256": "86a862e75b7ad723195c513def3d518ea2c8eb582a33f431b102bfa47ea527d5",
+  "baseline_main_app_image_bytes": 2029376,
+  "partition_capacity_bytes": 2031616,
+  "baseline_spare_bytes": 2240,
+  "sdk_tls_symbols_not_in_live_elf_bytes": {
+    "mbedtls_ssl_handshake": 44,
+    "mbedtls_ssl_setup": 198,
+    "mbedtls_ssl_read": 488,
+    "mbedtls_ssl_write": 134,
+    "mbedtls_ssl_handshake_server_step": 4370
+  },
+  "measured_save_code_bytes": 292,
+  "test_entry_bytes": 8,
+  "save_stack_frame_bytes": 800,
+  "save_stack_note": "excludes callees",
+  "real_credentials_used": 0,
+  "network_requests": 0,
+  "hardware_accesses": 0,
+  "firmware_writes": 0
+}

@@ -1,0 +1,6 @@
+# Preserve the official firmware's source UI assets despite the root capture rule.
+!esp-mosaico-claw/**/*.png
+
+# Private resumable build/tool caches and immutable generated firmware artifacts.
+.build-cache/
+artifacts/

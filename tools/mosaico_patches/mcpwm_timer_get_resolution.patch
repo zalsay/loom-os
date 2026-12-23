@@ -1,0 +1,38 @@
+diff --git a/components/esp_driver_mcpwm/include/driver/mcpwm_timer.h b/components/esp_driver_mcpwm/include/driver/mcpwm_timer.h
+--- a/components/esp_driver_mcpwm/include/driver/mcpwm_timer.h
++++ b/components/esp_driver_mcpwm/include/driver/mcpwm_timer.h
+@@ -60,6 +60,17 @@
+  *      - ESP_FAIL: Create MCPWM timer failed because of other error
+  */
+ esp_err_t mcpwm_new_timer(const mcpwm_timer_config_t *config, mcpwm_timer_handle_t *ret_timer);
++
++/**
++ * @brief Get MCPWM timer resolution, in Hz
++ *
++ * @param[in] timer MCPWM timer handle, allocated by `mcpwm_new_timer()`
++ * @param[out] out_resolution Returned timer resolution, in Hz
++ * @return
++ *      - ESP_OK: Get timer resolution successfully
++ *      - ESP_ERR_INVALID_ARG: Get timer resolution failed because of invalid argument
++ */
++esp_err_t mcpwm_timer_get_resolution(mcpwm_timer_handle_t timer, uint32_t *out_resolution);
+ 
+ /**
+  * @brief Delete MCPWM timer
+diff --git a/components/esp_driver_mcpwm/src/mcpwm_timer.c b/components/esp_driver_mcpwm/src/mcpwm_timer.c
+--- a/components/esp_driver_mcpwm/src/mcpwm_timer.c
++++ b/components/esp_driver_mcpwm/src/mcpwm_timer.c
+@@ -144,6 +144,13 @@ err:
+     return ret;
+ }
+ 
++esp_err_t mcpwm_timer_get_resolution(mcpwm_timer_handle_t timer, uint32_t *out_resolution)
++{
++    ESP_RETURN_ON_FALSE(timer && out_resolution, ESP_ERR_INVALID_ARG, TAG, "invalid argument");
++    *out_resolution = timer->resolution_hz;
++    return ESP_OK;
++}
++
+ esp_err_t mcpwm_del_timer(mcpwm_timer_handle_t timer)
+ {
+     ESP_RETURN_ON_FALSE(timer, ESP_ERR_INVALID_ARG, TAG, "invalid argument");

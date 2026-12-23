@@ -1,0 +1,9 @@
+{
+  "uncompressed": 23884,
+  "deflate_bytes": 9154,
+  "max_gross_saving": 14730,
+  "decoded_sha256": "7709073a76ee6afaa45ddbbe2bde93cb716e9b3a6be4fcc80254e2049f7c8d4d",
+  "exact_real_font_descriptor_readback": true,
+  "extra_cached_ram": 23884,
+  "linked_into_firmware": false
+}

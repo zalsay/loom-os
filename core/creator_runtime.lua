@@ -5,6 +5,7 @@ function M.new(provider)
     local allowed = {}
     for _, name in ipairs(catalog.current().apis) do allowed[name:sub(5)] = true end
     local validator = require("core.app_validator").new({
+        foreground_defaults = true,
         lua_check = function(source)
             local chunk, err = load(source, "@draft", "t", {})
             return chunk ~= nil, err
@@ -24,9 +25,12 @@ function M.new(provider)
         board_check = function(manifest)
             local known = {}
             for _, id in ipairs(catalog.current().sensors) do known[id] = true end
-            for _, id in ipairs((manifest.permissions or {}).sensor or {}) do
-                if not known[id] then
-                    return nil, { code = "E_UNSUPPORTED", message = "sensor unavailable: " .. id }
+            local sensor = (manifest.permissions or {}).sensor
+            if type(sensor) == "table" then
+                for _, id in ipairs(sensor) do
+                    if not known[id] then
+                        return nil, { code = "E_UNSUPPORTED", message = "sensor unavailable: " .. tostring(id) }
+                    end
                 end
             end
             return true

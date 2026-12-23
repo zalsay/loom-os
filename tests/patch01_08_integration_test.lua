@@ -118,6 +118,35 @@ assert(runtime.launch(id) == nil)
 assert(not require("core.service_runner").exists(id .. ":monitor"))
 assert(backend.read_state(id).active_version == "1.0.2")
 
+-- Independent App lifecycle acceptance: the App is removed from Loom, not the
+-- Loom UI itself. The control action stops any foreground instance/services,
+-- removes private data and logs, then refreshes the registry.
+local control = require("core.control_modules")
+local removed = assert(control.dispatch("apps", "uninstall", { app_id = id }))
+assert(removed.removed == true and removed.app_id == id)
+assert(require("core.apps").get(id) == nil)
+assert(not storage.exists(join(paths.apps, id)))
+assert(not storage.exists(join(paths.appdata, id)))
+assert(not storage.exists(join(paths.logs, id)))
+local uninstall_again, uninstall_again_err = control.dispatch("apps", "uninstall", { app_id = id })
+assert(uninstall_again == nil and uninstall_again_err.code == "E_NOT_FOUND")
+
+-- Repeat with a fresh App that owns a running background service. This proves
+-- uninstall is a lifecycle operation, rather than a directory-only delete.
+local live_id = "org.loom-os.lifecycle"
+local live_pkg = pkg(live_id, "1.0.0", [[return { on_create=function(ctx)
+    assert(ctx.service.start("monitor"))
+end }]], {service_file}, {background=true}, {{id="monitor",entry="services/monitor.lua"}})
+check(updater.install(live_pkg)); check(apps.scan()); check(runtime.launch(live_id))
+assert(require("core.service_runner").exists(live_id .. ":monitor"))
+local live_removed = assert(control.dispatch("apps", "uninstall", { app_id = live_id }))
+assert(live_removed.removed == true and runtime.current() == nil)
+assert(not require("core.service_runner").exists(live_id .. ":monitor"))
+assert(require("core.apps").get(live_id) == nil)
+assert(not storage.exists(join(paths.apps, live_id)))
+assert(not storage.exists(join(paths.appdata, live_id)))
+assert(not storage.exists(join(paths.logs, live_id)))
+
 local provider = { generate_app = function()
     return { operation="create", manifest = {schema=1,api="0.1",min_loom_os="0.1.0",
         id="org.loom-os.generated",name="Generated",version="1.0.0",entry="main.lua",permissions={}},

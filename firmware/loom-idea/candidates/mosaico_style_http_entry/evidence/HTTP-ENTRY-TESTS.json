@@ -1,0 +1,34 @@
+{
+  "outcome": "PASS",
+  "checks": [
+    "current interface with protected listener",
+    "HEAD metadata shares GET representation",
+    "no TLS identity/grant -> no link",
+    "second bound interface updates only canonical destination",
+    "no IP -> no link",
+    "unspecified IP -> no link",
+    "loopback fixture not accepted as a board IP",
+    "body refused",
+    "save on plain HTTP refused",
+    "query parameters unsupported",
+    "other routes unsupported",
+    "supplied external URL rejected as route"
+  ],
+  "public_route_readonly": true,
+  "always_no_credentials": true,
+  "protected_form_unchanged": true,
+  "native_s31_adapter_compiled": true,
+  "undefined_dependencies": [
+    "httpd_req_get_hdr_value_len",
+    "httpd_resp_send",
+    "httpd_resp_send_err",
+    "httpd_resp_set_hdr",
+    "httpd_resp_set_type",
+    "snprintf",
+    "strcmp",
+    "strlen"
+  ],
+  "active_network_listener": false,
+  "hardware_io": 0,
+  "firmware_writes": 0
+}

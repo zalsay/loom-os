@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "patch_file": "tools/mosaico_patches/mcpwm_timer_get_resolution.patch",
+  "patch_sha256": "9b171442c4491696f64752a1074a4d1f2ac01a5a79a71b789045e10d98e8447e",
+  "apply_from": "ESP-IDF checkout root",
+  "target": {
+    "repository": "https://github.com/espressif/esp-idf.git",
+    "required_commit": "7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe",
+    "reported_version": "6.2.0",
+    "files": [
+      {
+        "path": "components/esp_driver_mcpwm/include/driver/mcpwm_timer.h",
+        "preimage_sha256": "173a5a6fbb38fe0e9400690068bf6d1860630747b34f64b4ad13b413e39c02a7",
+        "postimage_sha256": "93dbd8a9825f5931270f5babd628f0daeba6ccdf09eab3336daff2236c50604f"
+      },
+      {
+        "path": "components/esp_driver_mcpwm/src/mcpwm_timer.c",
+        "preimage_sha256": "ff4f612da7294eb13f1480082702e9c0d056cfb11cf1b4eb0f4785939448f708",
+        "postimage_sha256": "84129f78eda4fd7eec186c2f04beeefdd69c1eb88c34314bfada79a5391f9cd3"
+      }
+    ],
+    "idempotence": {
+      "skip_if": "both target files match their postimage_sha256",
+      "apply_only_if": "HEAD equals required_commit and both target files match their preimage_sha256",
+      "otherwise": "fail without modifying the checkout"
+    }
+  },
+  "upstream_reference": {
+    "repository": "https://github.com/espressif/esp-idf.git",
+    "ref_observed": "refs/heads/release/v6.1",
+    "commit": "9a97f6c54ec638111ce55cd36581b3c192f15207",
+    "header_url": "https://raw.githubusercontent.com/espressif/esp-idf/9a97f6c54ec638111ce55cd36581b3c192f15207/components/esp_driver_mcpwm/include/driver/mcpwm_timer.h",
+    "implementation_url": "https://raw.githubusercontent.com/espressif/esp-idf/9a97f6c54ec638111ce55cd36581b3c192f15207/components/esp_driver_mcpwm/src/mcpwm_timer.c",
+    "behavior": "The public declaration documents timer resolution in Hz. The implementation rejects a null timer or output pointer with ESP_ERR_INVALID_ARG, copies timer->resolution_hz to the output, and returns ESP_OK."
+  },
+  "scope": "Backport this public MCPWM timer-resolution accessor only; do not change the ESP-IDF pin or other sources."
+}

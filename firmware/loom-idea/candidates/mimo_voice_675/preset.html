@@ -1,0 +1,25 @@
+<button type="button" id="mimo-preset">Use Xiaomi MiMo 2.5</button>
+<p>Fills the speech URL, both models and the BingTang voice. Enter your MiMo key for the first save. To disable playback, clear the TTS model and voice.</p>
+<script>
+const speechForm = document.querySelector('#speech form');
+const speech = speechForm.elements;
+document.getElementById('mimo-preset').onclick = () => {
+  const base = 'https://api.xiaomimimo.com/v1';
+  if (speech.u.value !== base) {
+    speech.k.value = '';
+    speech.r.value = '1';
+  }
+  speech.u.value = base;
+  speech.m.value = 'mimo-v2.5-asr';
+  speech.t.value = 'mimo-v2.5-tts';
+  speech.v.value = '冰糖';
+};
+speechForm.addEventListener('submit', event => {
+  if (speech.r.value === '1' && !speech.k.value) {
+    event.preventDefault();
+    speech.k.setCustomValidity('Enter a speech API key, or choose Keep saved speech key.');
+    speech.k.reportValidity();
+    speech.k.setCustomValidity('');
+  }
+});
+</script>

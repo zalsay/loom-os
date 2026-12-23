@@ -22,8 +22,10 @@ jobs[1].done, jobs[1].result = true, { status = 200 }
 jobs[2].done, jobs[2].result = true, { text = "ok" }
 requests.poll(); agent_runtime.poll(); assert(calls == 2)
 local id = assert(net.get("https://example.test/cancel", function() calls = calls + 1 end))
-res:release_all(); assert(jobs[3].cancelled)
-jobs[3].done = true; requests.poll(); assert(calls == 2)
 local bad, err = net.get("http://example.test", function() end)
 assert(bad == nil and err.code == "E_INVALID_ARG")
+res:release_all(); assert(jobs[3].cancelled)
+jobs[3].done = true; requests.poll(); assert(calls == 2)
+local stopped, stop_err = net.get("https://example.test/stopped", function() end)
+assert(stopped == nil and stop_err.code == "E_CANCELLED" and #jobs == 3)
 print("network_agent_api_test: PASS")

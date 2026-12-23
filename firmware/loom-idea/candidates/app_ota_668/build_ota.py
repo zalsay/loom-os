@@ -1,0 +1,119 @@
+"""668: App link delivery and device-initiated downloads. No flashing."""
+from pathlib import Path
+import gzip, inspect, json, shutil, sys, types, zlib
+from hashlib import sha256
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.with_name('home_route_660')))
+import build_route as base
+from build_route import once
+retry=base.prior.prev
+direct=retry.prev
+patch=direct.patch
+OUT=base.OUT.with_name("loom668")
+BASE=base.BASE.with_name("2026-12-21-ep04-idea-666-package-cleanup")
+
+def extract():
+    m=base.extract()
+    assert zlib.decompress((BASE/'loom_system.bin').read_bytes(),-15)==b''.join(m.values())
+    s=m['ui/launcher.lua'].decode()
+    start=s.index('    catalog = function()')
+    a=s.index('        pages("Local apps", items, function(item)',start)
+    b=s.index('        end, home)',a)
+    review=s[s.index('\n',a)+1:b]
+    catalog=s[start:a].replace('        if #items == 0 then','''        local url = {name="OTA Online"}
+        if owner and owner.ota then table.insert(items,1,url) end
+        if #items == 0 then''')
+    s=(s[:start]+'    local function review(item)\n'+review+'    end\n'+
+       (HERE/'launcher.lua').read_text()+'\n'+catalog+'''        pages("Install", items, function(item)
+            if item==url then online() else review(item) end
+'''+s[b:])
+    m['ui/launcher.lua']=s.encode()
+    return m
+
+def share_publisher(path):
+    """Both producers must own the same validation mailbox and staging file."""
+    src=path.read_text()
+    head,body=src.split('    if (!json647(r->raw, n)) {')
+    start=body.index('    portENTER_CRITICAL(&mailbox);')
+    validation=once(body[start:], '    limit = esp_timer_get_time()', '    int64_t limit = esp_timer_get_time()')
+    validation=once(validation,'if (status == 200) status = publish647(r);',
+        '''if (status == 200) status = publish647(r);
+            if (status == 200 && id) memcpy(id,r->id,sizeof r->id);''')
+    validation=once(validation,'return response647(req, status, false);','return status;')
+    shared='''static int validate668(upload647 *r,char *id) {
+'''+validation+'''
+static atomic_flag publishing668=ATOMIC_FLAG_INIT;
+static int submit668(upload647 *r,char *id) {
+    if (!json647(r->raw,r->size)) { drop647(r); return 422; }
+    if (atomic_flag_test_and_set(&publishing668)) { drop647(r); return 503; }
+    int result=validate668(r,id);
+    atomic_flag_clear(&publishing668);
+    return result;
+}
+
+'''
+    path.write_text(once(head,'static esp_err_t receive647(',shared+'static esp_err_t receive647(')+
+                    '    return response647(req,submit668(r,NULL),false);\n}\n')
+
+def extend(main,out):
+    page=out/'config.html'
+    assert page.read_bytes()==(BASE/'config.html').read_bytes()
+    html=once(page.read_text(), 'Upload App</a>', 'Upload App</a> · <a style="color:var(--accent)" href="#ota">OTA Online</a>')
+    page.write_text(once(html,'</main>',(HERE/'ota.html').read_text()+'</main>'))
+    raw=gzip.compress(page.read_bytes(),mtime=0)
+    (main/'public_config_page_571.h').write_text('#define LOOM_CFG_PUBLIC_GZIP 1\nstatic const unsigned char loom_public_config_page[]={' +
+                                               ','.join(map(str, raw))+'};\n')
+    for f in ['download.inc','ota.h','owner.inc']:
+        shutil.copyfile(HERE/f,main/f)
+    share_publisher(main/'upload.inc')
+    patch(main/'sta_static.c',[
+        ('static uint32_t live_addr;', 'static _Atomic uint32_t live_addr;'),
+        ('#include "upload.inc"','#include "upload.inc"\n#include "download.inc"'),
+        ('opts.max_uri_handlers = 6;', 'opts.max_uri_handlers = 7;'),
+        ('    if (err == ESP_OK) err = httpd_register_uri_handler(listener, &upload);','''    if (err == ESP_OK) err = httpd_register_uri_handler(listener, &upload);
+    const httpd_uri_t ota = {.uri="/loom/ota",.method=HTTP_POST,.handler=queue668};
+    if (err == ESP_OK) err = httpd_register_uri_handler(listener, &ota);''')])
+
+def prepare(main):
+    # 666 only added the one-shot cleanup. Keep its completed result on NAND,
+    # but retire that migration and all deletion paths in the next image.
+    prev=types.ModuleType('retry668')
+    vars(prev).update(vars(retry),extract=extract)
+    prev.prepare=types.FunctionType(retry.prepare.__code__,vars(prev))
+    touch=types.ModuleType('touch668')
+    vars(touch).update(vars(base.prior),prev=prev)
+    touch.prepare=types.FunctionType(base.prior.prepare.__code__,vars(touch))
+    types.FunctionType(base.prepare.__code__,dict(vars(base),prior=touch,OUT=OUT))(main)
+    extend(main,OUT)
+    patch(main/'loom_launcher_control_lua.inc',[
+        ('#include "validator.inc"','#include "validator.inc"\n#include "owner.inc"'),
+        ('{"upload_poll",upload647_poll}', '{"ota",ota668_lua},{"upload_poll",upload647_poll}')])
+
+def build():
+    recipe=inspect.getsource(retry.build).split('    for file in (')[0]
+    recipe=once(recipe,'        home.GRID=Path(tmp)', '''        link=once(link,'        for rel,unit,archive in [',
+                  "        replace_archive('libdisplay_service.a',[main/'display_service_lvgl.c.obj'])\\n        for rel,unit,archive in [")
+        home.GRID=Path(tmp)''')
+    recipe=recipe.replace("'641','654'", "'641','668'").replace('base=652','base=666').replace('speech-profile-dev-654','speech-profile-dev-668').replace('654.elf','668.elf')
+    recipe=once(recipe,"CHANGED=['core/apps.lua']","CHANGED=['ui/launcher.lua']")
+    scope=dict(vars(retry),OUT=OUT,prepare=prepare,extract=extract)
+    exec(recipe,scope)
+    scope['build']()
+    app=(OUT/'loom_app.bin').read_bytes()
+    system=(OUT/'loom_system.bin').read_bytes()
+    assert all(t in app for t in [b'/loom/ota\0',b'/loom/upload\0',b'loom_app_ota\0',b'/nand/loom-os/http-inbox',sha256(system).digest()])
+    assert b'.pkg-clean-666' not in app and len(app)<=0x2f0000
+    assert b'loom660_touch' in (OUT/'668.elf').read_bytes()
+    doc=json.loads((OUT/'BUILD.json').read_bytes())
+    old=json.loads((BASE/'BUILD.json').read_bytes())
+    for key in ('debug_key_sha256','signer_sha256'): assert doc[key]==old[key]
+    for key in ('canvas','swipe_home','agent'): doc[key]=old[key]
+    doc['resident_http']=dict(old['resident_http'],ota='/loom/ota',ota_type='text/uri-list',
+        ota_start='Tools > Install > OTA Online > Download',ota_limit=65536)
+    (OUT/'BUILD.json').write_text(json.dumps(doc,indent=2)+'\n')
+    print('PASS 668 App OTA, 660 touch, agent, upload, SYSTEM, no 666 migration')
+
+if __name__=='__main__':
+    if not __debug__: raise RuntimeError('checks required')
+    build()

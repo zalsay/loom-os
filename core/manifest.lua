@@ -116,11 +116,11 @@ local function validate_permissions(p)
         return nil, errors.new("E_INVALID_ARG", "permissions must be an object")
     end
 
-    if p.sensor ~= nil and type(p.sensor) ~= "table" then
-        return nil, errors.new("E_INVALID_ARG", "permissions.sensor must be an array")
+    if p.sensor ~= nil and type(p.sensor) ~= "table" and type(p.sensor) ~= "boolean" then
+        return nil, errors.new("E_INVALID_ARG", "permissions.sensor must be an array or boolean")
     end
 
-    if p.gpio ~= nil then
+    if p.gpio ~= nil and type(p.gpio) ~= "boolean" then
         if type(p.gpio) ~= "table" or type(p.gpio.pins) ~= "table" then
             return nil, errors.new("E_INVALID_ARG", "permissions.gpio.pins must be an array")
         end

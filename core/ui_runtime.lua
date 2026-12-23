@@ -1,8 +1,7 @@
-﻿-- Loom OS core/ui_runtime.lua
+-- Loom OS core/ui_runtime.lua
 -- Owns the single LVGL runtime, root screen, App layer and system bar.
 
 
-local board_manager = require("board_manager")
 local lvgl = require("lvgl")
 local errors = require("core.errors")
 
@@ -10,172 +9,310 @@ local errors = require("core.errors")
 local M = {}
 
 
-local state = {
-    initialized = false,
-    touch_registered = false,
-}
-
-
-local function init_device(name, required)
-    local call_ok, result, err = pcall(board_manager.init_device, name)
-    if not call_ok then
-        if required then
-            return nil, errors.new("E_IO", "board_manager.init_device failed", {
-                device = name,
-                cause = tostring(result),
-            })
-        end
-        return false
-    end
-    if result ~= true then
-        if required then
-            return nil, errors.new("E_IO", "board device init failed", {
-                device = name,
-                cause = err,
-            })
-        end
-        return false
-    end
-    return true
+local function new_state()
+    return {
+        initialized = false,
+        -- Touch is connected by the official LVGL runtime when available.
+        touch_registered = false,
+        touch_available = nil,
+    }
 end
 
 
-function M.init(options)
-    options = options or {}
-    if state.initialized then
-        return state
+local state = new_state()
+
+
+local function raise(code, message, detail)
+    error(errors.new(code, message, detail), 0)
+end
+
+
+local function normalize_error(value, message)
+    if errors.is_error(value) then return value end
+    return errors.new("E_IO", message, { cause = tostring(value) })
+end
+
+
+local function require_true(value, operation)
+    if value ~= true then
+        raise("E_IO", operation .. " returned false", { operation = operation })
     end
+end
 
 
-    local display_device = options.display_device or "display_lcd"
-    local touch_device = options.touch_device or "lcd_touch"
-
-
-    local display_ok, display_err = init_device(display_device, true)
-    if not display_ok then return nil, display_err end
-
-
-    local params_ok, panel_handle, io_handle, width, height, panel_if =
-        pcall(board_manager.get_display_lcd_params, display_device)
-
-
-    if not params_ok or not panel_handle or not width or not height then
-        return nil, errors.new("E_IO", "display parameters are unavailable", {
-            device = display_device,
-        })
+local function require_value(value, operation)
+    if value == nil or value == false then
+        raise("E_IO", operation .. " returned no value", { operation = operation })
     end
+    return value
+end
 
 
-    if options.expected_width and width ~= options.expected_width then
+local function positive_integer(value)
+    return type(value) == "number" and value > 0 and value % 1 == 0
+end
+
+
+local function check_expected_dimensions(options, width, height)
+    if options.expected_width ~= nil and width ~= options.expected_width then
         return nil, errors.new("E_VERSION", "unexpected display width", {
             expected = options.expected_width,
             actual = width,
         })
     end
-    if options.expected_height and height ~= options.expected_height then
+    if options.expected_height ~= nil and height ~= options.expected_height then
         return nil, errors.new("E_VERSION", "unexpected display height", {
             expected = options.expected_height,
             actual = height,
         })
     end
+    return true
+end
 
 
-    local ok, init_err = pcall(lvgl.init,
-        panel_handle,
-        io_handle,
-        width,
-        height,
-        panel_if,
-        {
-            buffer_lines = options.buffer_lines or 40,
-            tick_ms = options.tick_ms or 5,
-            task_period_ms = options.task_period_ms or 10,
-        }
-    )
-    if not ok then
-        return nil, errors.new("E_IO", "lvgl.init failed", { cause = tostring(init_err) })
+local function deinit_lvgl()
+    local call_ok, result = pcall(lvgl.deinit)
+    if not call_ok then
+        return nil, errors.new("E_IO", "lvgl.deinit failed", { cause = tostring(result) })
+    end
+    if result ~= true then
+        return nil, errors.new("E_IO", "lvgl.deinit returned false", { result = result })
+    end
+    return true
+end
+
+
+local function retain_cleanup_pending(cleanup_error, initialized_state)
+    if initialized_state then
+        state = initialized_state
+    else
+        state = new_state()
+        state.lvgl = lvgl
+    end
+    state.deinit_pending = true
+    state.cleanup_error = cleanup_error
+end
+
+
+local function cleanup_after_failed_ui_setup(primary_error)
+    local cleaned, cleanup_error = deinit_lvgl()
+    if not cleaned then
+        retain_cleanup_pending(cleanup_error)
+        local detail = primary_error.detail
+        if type(detail) ~= "table" then detail = { cause = detail } end
+        detail.cleanup_error = cleanup_error
+        primary_error.detail = detail
+    end
+    return nil, primary_error
+end
+
+
+local function build_ui(options, touch_confirmed)
+    if type(lvgl.screen) ~= "function" then
+        raise("E_UNSUPPORTED", "LVGL active-screen API is unavailable")
+    end
+    local screen = require_value(lvgl.screen(), "lvgl.screen")
+    if type(screen.get_size) ~= "function" then
+        raise("E_UNSUPPORTED", "LVGL screen size API is unavailable")
     end
 
-
-    local touch_required = options.require_touch ~= false
-    local touch_init, touch_init_err = init_device(touch_device, touch_required)
-    if not touch_init and touch_required then
-        pcall(lvgl.deinit)
-        return nil, touch_init_err
+    local width, height = screen:get_size()
+    if not positive_integer(width) or not positive_integer(height) then
+        raise("E_IO", "LVGL returned invalid active-screen dimensions", {
+            width = width,
+            height = height,
+        })
     end
 
+    local dimensions_ok, dimensions_err = check_expected_dimensions(options, width, height)
+    if not dimensions_ok then error(dimensions_err, 0) end
 
-    if touch_init then
-        local touch_ok, touch_handle = pcall(board_manager.get_lcd_touch_handle, touch_device)
-        if touch_ok and touch_handle then
-            local reg_ok, reg_result = pcall(lvgl.indev_register, "touch", touch_handle)
-            state.touch_registered = reg_ok and reg_result ~= false
-        elseif touch_required then
-            pcall(lvgl.deinit)
-            return nil, errors.new("E_IO", "touch handle is unavailable", {
-                device = touch_device,
-            })
-        end
+    local status_height = options.status_height or 32
+    if not positive_integer(status_height) or status_height >= height then
+        raise("E_INVALID_ARG", "status height must be a positive value below screen height", {
+            status_height = status_height,
+            screen_height = height,
+        })
     end
 
+    require_true(screen:set_style({ bg_color = options.bg_color or "#101418" }), "screen:set_style")
 
-    local screen = lvgl.create_screen()
-    screen:set_style({ bg_color = options.bg_color or "#101418" })
-
-
-    local status_h = options.status_height or 32
-    local app_h = height - status_h
-
-
-    local app_layer = lvgl.container(screen, {
+    local app_height = height - status_height
+    local app_layer = require_value(lvgl.container(screen, {
         x = 0,
-        y = status_h,
+        y = status_height,
         w = width,
-        h = app_h,
+        h = app_height,
         bg_opa = 0,
         border_width = 0,
         pad = 0,
-    })
-    app_layer:set_scroll({ dir = "none" })
+    }), "lvgl.container(app layer)")
+    require_true(app_layer:set_scroll({ dir = "none" }), "app_layer:set_scroll")
 
-
-    local system_bar = lvgl.container(screen, {
+    local system_bar = require_value(lvgl.container(screen, {
         x = 0,
         y = 0,
         w = width,
-        h = status_h,
+        h = status_height,
         bg_color = options.system_bar_color or "#182028",
         border_width = 0,
         pad = 4,
-    })
+    }), "lvgl.container(system bar)")
 
-
-    local title = lvgl.label(system_bar, {
+    local title = require_value(lvgl.label(system_bar, {
         text = "Loom OS",
         align = "left_mid",
         x = 8,
         text_color = "#ffffff",
-    })
+    }), "lvgl.label(title)")
+
+    require_true(screen:load(), "screen:load")
+
+    return {
+        initialized = true,
+        touch_registered = touch_confirmed == true,
+        touch_available = touch_confirmed == true and true or nil,
+        touch_managed_by_lvgl = true,
+        lvgl = lvgl,
+        screen = screen,
+        app_layer = app_layer,
+        system_bar = system_bar,
+        title = title,
+        width = width,
+        height = height,
+        app_width = width,
+        app_height = app_height,
+        status_height = status_height,
+        display_device = options.display_device or "display_lcd",
+        touch_device = options.touch_device or "lcd_touch",
+    }
+end
 
 
-    screen:load()
+local function touch_requirement_error(options)
+    if options.require_touch == false then return nil, nil end
+
+    local module_ok, touch = pcall(require, "loom_touch")
+    if not module_ok then
+        return nil, errors.new("E_UNSUPPORTED",
+            "firmware touch status API is unavailable", {
+                required = true,
+                availability = "unknown",
+                cause = tostring(touch),
+            })
+    end
+    if type(touch) ~= "table" or type(touch.is_available) ~= "function" or
+            type(touch.is_registered) ~= "function" then
+        return nil, errors.new("E_UNSUPPORTED",
+            "firmware touch status API is incomplete", {
+                required = true,
+                availability = "unknown",
+            })
+    end
+
+    local call_ok, available = pcall(touch.is_available)
+    if not call_ok then
+        return nil, errors.new("E_IO", "LCD touch availability query failed", {
+            required = true,
+            availability = "unknown",
+            cause = tostring(available),
+        })
+    end
+    if available ~= true then
+        return nil, errors.new(available == false and "E_UNSUPPORTED" or "E_IO",
+            "LCD touch handle is not confirmed", {
+                required = true,
+                availability = available,
+            })
+    end
+    return touch, nil
+end
 
 
-    state.initialized = true
-    state.lvgl = lvgl
-    state.screen = screen
-    state.app_layer = app_layer
-    state.system_bar = system_bar
-    state.title = title
-    state.width = width
-    state.height = height
-    state.app_width = width
-    state.app_height = app_h
-    state.status_height = status_h
-    state.display_device = display_device
-    state.touch_device = touch_device
+local function touch_registration_error(touch)
+    local call_ok, registered, detail = pcall(touch.is_registered)
+    if not call_ok then
+        return errors.new("E_IO", "LVGL touch registration query failed", {
+            required = true,
+            registered = "unknown",
+            cause = tostring(registered),
+        })
+    end
+    if registered ~= true then
+        return errors.new(registered == false and "E_UNSUPPORTED" or "E_IO",
+            "LVGL touch indev is not confirmed", {
+                required = true,
+                registered = registered,
+                cause = detail,
+            })
+    end
+    return nil
+end
 
 
+function M.init(options)
+    options = options or {}
+
+    -- Fail closed before any display/runtime side effect. This check must also
+    -- precede the idempotent path: a prior optional init cannot satisfy a
+    -- later caller that requires confirmed touch.
+    local touch, touch_err = touch_requirement_error(options)
+    if touch_err then return nil, touch_err end
+
+    if state.initialized and not state.deinit_pending then
+        if touch then
+            local registration_err = touch_registration_error(touch)
+            if registration_err then return nil, registration_err end
+            state.touch_available = true
+            state.touch_registered = true
+            state.touch_managed_by_lvgl = true
+        end
+        local dimensions_ok, dimensions_err = check_expected_dimensions(
+            options, state.width, state.height)
+        if not dimensions_ok then return nil, dimensions_err end
+        return state
+    end
+
+    if state.deinit_pending then
+        local cleaned, cleanup_error = deinit_lvgl()
+        if not cleaned then
+            state.cleanup_error = cleanup_error
+            return nil, cleanup_error
+        end
+        state = new_state()
+    end
+
+    local init_options = {
+        buffer_lines = options.buffer_lines or 40,
+        tick_ms = options.tick_ms or 5,
+        task_period_ms = options.task_period_ms or 10,
+    }
+    local init_ok, init_result = pcall(lvgl.init, init_options)
+    if not init_ok then
+        -- A thrown init may be a busy/owner conflict, or an internal failure
+        -- which already released its partial resources. Ownership was never
+        -- confirmed, so this module must not deinit another runtime.
+        return nil, normalize_error(init_result, "lvgl.init failed")
+    end
+    if init_result ~= true then
+        return nil, errors.new("E_IO", "lvgl.init returned false", {
+            result = init_result,
+        })
+    end
+
+    if touch then
+        local registration_err = touch_registration_error(touch)
+        if registration_err then
+            return cleanup_after_failed_ui_setup(registration_err)
+        end
+    end
+
+    local build_ok, built_state = pcall(build_ui, options, touch ~= nil)
+    if not build_ok then
+        return cleanup_after_failed_ui_setup(normalize_error(built_state, "LVGL UI setup failed"))
+    end
+
+    state = built_state
     return state
 end
 
@@ -198,40 +335,39 @@ function M.set_title(text)
     end
 end
 
+
 function M.set_theme(theme)
     if not state.initialized then return false end
     local light = theme == "light"
-    state.screen:set_style({ bg_color = light and "#f5f7fa" or "#101418" })
-    state.system_bar:set_style({ bg_color = light and "#d8e5f0" or "#182028" })
-    state.title:set_style({ text_color = light and "#142638" or "#ffffff" })
-    return true
+    local call_ok, result = pcall(function()
+        require_true(state.screen:set_style({ bg_color = light and "#f5f7fa" or "#101418" }),
+            "screen:set_style")
+        require_true(state.system_bar:set_style({ bg_color = light and "#d8e5f0" or "#182028" }),
+            "system_bar:set_style")
+        require_true(state.title:set_style({ text_color = light and "#142638" or "#ffffff" }),
+            "title:set_style")
+        return true
+    end)
+    if not call_ok then
+        return false, normalize_error(result, "failed to set UI theme")
+    end
+    return result
 end
 
 
 function M.shutdown()
-    if not state.initialized then
+    if not state.initialized and not state.deinit_pending then
         return true
     end
 
-
-    if state.touch_registered then
-        pcall(lvgl.indev_unregister, "touch")
-    end
-    pcall(lvgl.deinit)
-
-
-    if state.touch_device then
-        pcall(board_manager.deinit_device, state.touch_device)
-    end
-    if state.display_device then
-        pcall(board_manager.deinit_device, state.display_device)
+    local previous_state = state
+    local cleaned, cleanup_error = deinit_lvgl()
+    if not cleaned then
+        retain_cleanup_pending(cleanup_error, previous_state)
+        return nil, cleanup_error
     end
 
-
-    state = {
-        initialized = false,
-        touch_registered = false,
-    }
+    state = new_state()
     return true
 end
 

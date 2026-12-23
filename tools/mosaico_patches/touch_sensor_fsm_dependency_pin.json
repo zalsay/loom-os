@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "dependency": "espressif/touch_sensor_fsm",
+  "version": "0.9.0",
+  "exact_requirement": "==0.9.0",
+  "registry_url": "https://components.espressif.com",
+  "component_hash": "ca9b06a96b2c7f0f935513f914aee5a55359d3c340ad7267eab91dadc8f2edac",
+  "resolution_source": "local",
+  "local_source_path": "../vendor/touch_sensor_fsm",
+  "cache_source_path": "${IDF_COMPONENT_CACHE_PATH}/service_d92d8f1e/espressif__touch_sensor_fsm_0.9.0_ca9b06a9",
+  "cache_source_access": "shared_read_only",
+  "registry_reference": "https://components.espressif.com/components/espressif/touch_sensor_fsm/versions/0.9.0/readme",
+  "lock_evidence": {
+    "build_id": "2026-10-17-charging-idf62-09",
+    "relative_path": "source/dependencies.lock",
+    "sha256": "c92e2868f2043948db73a4603ca6df3e54bfdfa0e0ff746a1915c6578be18e2a"
+  },
+  "compatibility_evidence": {
+    "idf_commit": "7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe",
+    "target": "esp32s31",
+    "prior_build_id": "2026-10-17-charging-idf62-09",
+    "prior_build_status": "succeeded"
+  },
+  "compatibility_note": "The prior successful build is local evidence for this exact IDF commit and target. The registry page lists IDF 5.5, 6.0, and 6.1; it does not claim IDF 6.2 support.",
+  "scope": "Resolve version 0.9.0 from a build-local vendor copy verified against the prior registry component hash to avoid the 0.9.1 IDF 6.2 prebuilt-library gap; keep the IDF commit and target unchanged."
+}

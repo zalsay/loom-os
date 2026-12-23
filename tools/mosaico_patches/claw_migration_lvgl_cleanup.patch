@@ -1,0 +1,118 @@
+--- a/third-party/esp-claw/components/lua_modules/lua_module_lvgl/src/lua_lvgl_runtime.c
++++ b/third-party/esp-claw/components/lua_modules/lua_module_lvgl/src/lua_lvgl_runtime.c
+@@ -116,5 +116,11 @@
+ static esp_err_t lua_lvgl_quiesce_runtime(void)
+ {
++    // A prior attempt may already have stopped Lua while the adapter is down.
++    // Closing the remaining session must not depend on that adapter lock.
++    if (!s_lvgl.runtime_initialized) {
++        return ESP_OK;
++    }
++
+     esp_err_t err = lua_lvgl_lock();
+ 
+     if (err != ESP_OK) {
+@@ -190,5 +196,5 @@
+     s_lvgl.display = NULL;
+     s_lvgl.root_screen = NULL;
+     s_lvgl.runtime_initialized = false;
+-    s_lvgl.runtime_owner = NULL;
++    /* The Lua owner also owns the session until presenter release succeeds. */
+     s_lvgl.flush_callbacks_registered = false;
+@@ -229,4 +235,5 @@
+             return err;
+         }
+         s_lvgl.display_session = NULL;
++        s_lvgl.runtime_owner = NULL;
+     } else {
+@@ -236,3 +243,4 @@
+         }
+         lua_lvgl_release_runtime_locked();
++        s_lvgl.runtime_owner = NULL;
+         lua_lvgl_unlock();
+@@ -278,6 +286,6 @@
+         return lua_lvgl_error_esp(L, "lock", err);
+     }
+-    if (s_lvgl.runtime_initialized) {
++    if (s_lvgl.runtime_initialized || s_lvgl.display_session != NULL) {
+         lua_lvgl_unlock();
+-        return luaL_error(L, "lvgl runtime is already initialized");
++        return luaL_error(L, "lvgl display session is still owned");
+     }
+@@ -301,7 +309,10 @@
+         s_lvgl_job_id[0] = '\0';
+         return lua_lvgl_error_esp(L, "open display session", err);
+     }
++    /* Record ownership before any later initialization step can fail. */
++    s_lvgl.display_session = session;
++    s_lvgl.runtime_owner = L;
+     display = display_service_session_display(session);
+     if (display == NULL) {
+-        (void)display_service_close(session);
++        (void)lua_lvgl_deinit_runtime();
+         return luaL_error(L, "display service LVGL display is NULL");
+@@ -310,4 +321,4 @@
+     err = lua_lvgl_lock();
+     if (err != ESP_OK) {
+-        (void)display_service_close(session);
++        (void)lua_lvgl_deinit_runtime();
+         return lua_lvgl_error_esp(L, "lock", err);
+@@ -316,4 +327,4 @@
+     if (err != ESP_OK) {
+         lua_lvgl_unlock();
+-        (void)display_service_close(session);
++        (void)lua_lvgl_deinit_runtime();
+         return lua_lvgl_error_esp(L, "register fs", err);
+@@ -322,4 +333,4 @@
+     if (root_screen == NULL) {
+         lua_lvgl_unlock();
+-        (void)display_service_close(session);
++        (void)lua_lvgl_deinit_runtime();
+         return luaL_error(L, "lvgl root screen create failed");
+@@ -329,8 +340,7 @@
+         lv_obj_delete(root_screen);
+         lua_lvgl_unlock();
+-        (void)display_service_close(session);
++        (void)lua_lvgl_deinit_runtime();
+         return lua_lvgl_error_esp(L, "load root screen", err);
+     }
+ 
+-    s_lvgl.display_session = session;
+     s_lvgl.width = (int)lv_display_get_horizontal_resolution(display);
+@@ -341,4 +351,3 @@
+     s_lvgl.root_screen = root_screen;
+     s_lvgl.runtime_initialized = true;
+-    s_lvgl.runtime_owner = L;
+     s_lvgl.task_stop = false;
+@@ -353,4 +362,4 @@
+     esp_err_t err;
+ 
+-    if (s_lvgl.runtime_initialized && s_lvgl.runtime_owner != L) {
++    if (s_lvgl.display_session != NULL && s_lvgl.runtime_owner != L) {
+         return luaL_error(L, "lvgl runtime is owned by another Lua runtime");
+@@ -367,14 +376,17 @@
+ void lua_lvgl_exit_cleanup(lua_State *L)
+ {
+-    /* Single-script subsystem: only the runtime owner triggers a deinit on
+-     * exit. Non-owner Lua states are expected to never create LVGL objects
+-     * per the single-script rule (see RFC-single-script-ui.md), so no
+-     * per-state object cleanup is performed here. */
+-    if (!L) {
++    /* The exit hook runs on the owning task before lua_close(). Make one
++     * final attempt even if deinit/partial init already disabled the UI. */
++    if (L == NULL || s_lvgl.display_session == NULL || s_lvgl.runtime_owner != L) {
+         return;
+     }
+-    if (s_lvgl.runtime_initialized && s_lvgl.runtime_owner == L) {
+-        ESP_LOGI(TAG, "Lua exit cleanup: deinitializing lvgl owned by exiting state");
+-        (void)lua_lvgl_deinit_runtime();
++    const esp_err_t err = lua_lvgl_deinit_runtime();
++    if (err != ESP_OK) {
++        /* Keep the unresolved session blocked for later jobs, but never
++         * keep a pointer to the dying Lua state (which may be reused). */
++        s_lvgl.runtime_initialized = false;
++        s_lvgl.runtime_owner = NULL;
++        s_lvgl_job_id[0] = '\0';
++        ESP_LOGE(TAG, "Lua exit cleanup could not return display: %s", esp_err_to_name(err));
+     }
+ }

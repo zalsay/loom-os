@@ -1,0 +1,36 @@
+<section id="store">
+<h2>App Store</h2>
+<p>Set the store address once. On the device, open Tools → App Store → Online and confirm the address. Install and update Apps there.</p>
+<form id="store-form" autocomplete="off">
+<label>Store address<input type="url" id="store-url" required spellcheck="false" autocapitalize="none" placeholder="https://apps.example.com/store"></label>
+<button type="submit">Send store address</button>
+<p role="status" aria-live="polite" id="store-result"></p>
+</form>
+<script>
+document.getElementById('store-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button');
+  const result = document.getElementById('store-result');
+  button.disabled = true;
+  try {
+    const link = new URL(document.getElementById('store-url').value.trim());
+    const address = link.href.replace(/\/+$/, '');
+    if (link.protocol !== 'https:' || link.username || link.password || /[?#%]/.test(address)
+        || address.length > 48 || !/^[a-z0-9.-]+$/.test(link.hostname)) {
+      result.textContent = 'Use an HTTPS store address up to 48 characters without credentials, query or fragment.';
+      return;
+    }
+    result.textContent = 'Sending address…';
+    const reply = await fetch('/loom/store', {
+      method: 'POST', credentials: 'omit', redirect: 'error',
+      headers: {'Content-Type':'text/uri-list'}, body: address
+    });
+    result.textContent = await reply.text() || 'Could not send the address.';
+  } catch {
+    result.textContent = 'Check the URL and device connection.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</section>

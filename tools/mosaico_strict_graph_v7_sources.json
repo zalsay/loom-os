@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "old_lock_sha256": "a6ffe7f955e6f12126d597200bf3b4f70ce8a274d4b08f935ce8f69c754f06c0",
+  "old_description_sha256": "7d3445072d83ce7fa86a0938b2cfa747ca326e9e3ff758719e8139e9b2932075",
+  "receipt_sha256": "e10f3bd74c14595ecd2646b427f5cb75725e667635d22b614448f98f4fb2f88f",
+  "owners": [
+    {
+      "name": "asr_service",
+      "kind": "omitted",
+      "before": "components/asr_service",
+      "after": "components/asr_service",
+      "node": {
+        "dependencies": [],
+        "source": {
+          "path": "components/asr_service",
+          "type": "local"
+        },
+        "version": "0.1.0"
+      },
+      "before_sha256": "49e24e608fef3e7a8a195f8481061558ab90f72388c690e35a69abe51018ba12",
+      "after_sha256": "428bf10c32b3b57392cffd96280f186f4938472a6f0665af73ea748f2f947376",
+      "before_manifest": {
+        "dependencies": {
+          "audio_hub": {
+            "path": "../../third-party/esp-claw/components/common/audio_hub"
+          },
+          "trial_provider": {
+            "path": "../trial_provider"
+          },
+          "espressif/cjson": "^1.7.19",
+          "espressif/esp_websocket_client": "^1.6.1"
+        },
+        "description": "Realtime ASR service built on audio_hub capture",
+        "version": "0.1.0"
+      },
+      "after_manifest": {
+        "dependencies": {
+          "audio_hub": {
+            "override_path": "../../third-party/esp-claw/components/common/audio_hub"
+          },
+          "trial_provider": {
+            "override_path": "../trial_provider"
+          },
+          "espressif/cjson": {
+            "version": "^1.7.19",
+            "override_path": "../../vendor/loom_frozen_components/espressif__cjson"
+          },
+          "espressif/esp_websocket_client": {
+            "version": "^1.6.1",
+            "override_path": "../../vendor/loom_frozen_components/espressif__esp_websocket_client"
+          }
+        },
+        "description": "Realtime ASR service built on audio_hub capture",
+        "version": "0.1.0"
+      },
+      "cmake": {
+        "alias": "idf::asr_service",
+        "target": "___idf_asr_service",
+        "prefix": "idf",
+        "type": "LIBRARY",
+        "lib": "__idf_asr_service",
+        "reqs": [
+          "audio_hub",
+          "trial_provider"
+        ],
+        "priv_reqs": [
+          "espressif__esp_websocket_client",
+          "espressif__cjson",
+          "audio_hub",
+          "trial_provider"
+        ],
+        "managed_reqs": [],
+        "managed_priv_reqs": [
+          "audio_hub",
+          "espressif__cjson",
+          "espressif__esp_websocket_client",
+          "trial_provider"
+        ]
+      }
+    },
+    {
+      "name": "esp_lvgl_present",
+      "kind": "omitted",
+      "before": "components/esp_lvgl_present",
+      "after": "components/esp_lvgl_present",
+      "node": {
+        "dependencies": [],
+        "source": {
+          "path": "components/esp_lvgl_present",
+          "type": "local"
+        },
+        "version": "0.7.1"
+      },
+      "before_sha256": "34c0fe14ab3b0fca026cccae88e5e38492ee25c22c97418fcff106512466dd9f",
+      "after_sha256": "28805a6a4ec38ccf6cd92883f31d87bdd5131c78d7fc3a7c27ea10c385844861",
+      "before_manifest": {
+        "dependencies": {
+          "espressif/esp_display_present": {
+            "public": true,
+            "version": "^1.0.2"
+          },
+          "espressif/esp_lcd_touch": {
+            "public": true,
+            "version": "1.*"
+          },
+          "idf": ">=5.5",
+          "lvgl/lvgl": {
+            "version": ">=9,<10"
+          }
+        },
+        "description": "LVGL v9 runtime and shared esp_display_present producer.",
+        "version": "0.7.1"
+      },
+      "after_manifest": {
+        "dependencies": {
+          "espressif/esp_display_present": {
+            "public": true,
+            "version": "^1.0.2",
+            "override_path": "../../vendor/loom_frozen_components/espressif__esp_display_present"
+          },
+          "espressif/esp_lcd_touch": {
+            "public": true,
+            "version": "1.*",
+            "override_path": "../../vendor/loom_frozen_components/espressif__esp_lcd_touch"
+          },
+          "idf": ">=5.5",
+          "lvgl/lvgl": {
+            "version": ">=9,<10",
+            "override_path": "../../vendor/loom_frozen_components/lvgl__lvgl"
+          }
+        },
+        "description": "LVGL v9 runtime and shared esp_display_present producer.",
+        "version": "0.7.1"
+      },
+      "cmake": {
+        "alias": "idf::esp_lvgl_present",
+        "target": "___idf_esp_lvgl_present",
+        "prefix": "idf",
+        "type": "LIBRARY",
+        "lib": "__idf_esp_lvgl_present",
+        "reqs": [
+          "lvgl__lvgl",
+          "espressif__esp_display_present",
+          "espressif__esp_lcd_touch"
+        ],
+        "priv_reqs": [
+          "esp_timer",
+          "espressif__esp_lcd_touch",
+          "lvgl__lvgl"
+        ],
+        "managed_reqs": [
+          "espressif__esp_display_present",
+          "espressif__esp_lcd_touch"
+        ],
+        "managed_priv_reqs": [
+          "lvgl__lvgl"
+        ]
+      }
+    },
+    {
+      "name": "mosaico_camera_service",
+      "kind": "omitted",
+      "before": "components/mosaico_camera_service",
+      "after": "components/mosaico_camera_service",
+      "node": {
+        "dependencies": [],
+        "source": {
+          "path": "components/mosaico_camera_service",
+          "type": "local"
+        },
+        "version": "0.1.0"
+      },
+      "before_sha256": "5b24c55c7c67ac6467b4b9db3fbaa49c4e9dc8857cd9defed21c4ac19be6f106",
+      "after_sha256": "6bc6f79fe479a824b50aca6d5dfb528ac3ece77561ffee1f0efed32cc8c9df11",
+      "before_manifest": {
+        "version": "0.1.0",
+        "description": "Default Mosaico camera service for ESP-Mosaico Claw",
+        "dependencies": {
+          "idf": ">=6.2",
+          "mosaico_module_camera": {
+            "git": "https://github.com/esp-mosaico/esp-mosaico-bsp.git",
+            "version": "91e5e0b1aeb49d59697bb2db0f243d3463a786e6",
+            "path": "components/mosaico_module_camera",
+            "public": true
+          },
+          "mosaico_module_mgr": {
+            "git": "https://github.com/esp-mosaico/esp-mosaico-bsp.git",
+            "version": "91e5e0b1aeb49d59697bb2db0f243d3463a786e6",
+            "path": "components/mosaico_module_mgr",
+            "public": true
+          }
+        }
+      },
+      "after_manifest": {
+        "version": "0.1.0",
+        "description": "Default Mosaico camera service for ESP-Mosaico Claw",
+        "dependencies": {
+          "idf": ">=6.2",
+          "mosaico_module_camera": {
+            "version": "*",
+            "public": true,
+            "override_path": "../../vendor/loom_frozen_components/mosaico_module_camera"
+          },
+          "mosaico_module_mgr": {
+            "version": "*",
+            "public": true,
+            "override_path": "../../vendor/loom_frozen_components/mosaico_module_mgr"
+          }
+        }
+      },
+      "cmake": {
+        "alias": "idf::mosaico_camera_service",
+        "target": "___idf_mosaico_camera_service",
+        "prefix": "idf",
+        "type": "LIBRARY",
+        "lib": "__idf_mosaico_camera_service",
+        "reqs": [
+          "mosaico_module_camera",
+          "mosaico_module_mgr"
+        ],
+        "priv_reqs": [
+          "freertos",
+          "log"
+        ],
+        "managed_reqs": [
+          "mosaico_module_camera",
+          "mosaico_module_mgr"
+        ],
+        "managed_priv_reqs": []
+      }
+    },
+    {
+      "name": "lua_module_display",
+      "kind": "shadowed",
+      "before": "third-party/esp-claw/components/lua_modules/lua_module_display",
+      "after": "third-party/esp-claw/components/lua_modules/lua_module_display",
+      "node": {
+        "dependencies": [
+          {
+            "name": "esp_painter",
+            "path": "../../common/esp_painter"
+          },
+          {
+            "name": "display_service",
+            "path": "../../common/display_service"
+          }
+        ],
+        "source": {
+          "path": "third-party/esp-claw/components/lua_modules/lua_module_display",
+          "type": "local"
+        },
+        "version": "*"
+      },
+      "before_sha256": "66bcc76291e1e49990c4783d67cf32569784ec45eaa3db83aef0e513496071c8",
+      "after_sha256": "2802db19d2ef854614737a9e39052253939e45fea12164c552434b0cf4963a68",
+      "before_manifest": {
+        "dependencies": {
+          "esp_painter": {
+            "path": "../../common/esp_painter"
+          },
+          "display_service": {
+            "path": "../../common/display_service"
+          }
+        }
+      },
+      "after_manifest": {
+        "dependencies": {
+          "esp_painter": {
+            "override_path": "../../common/esp_painter"
+          },
+          "display_service": {
+            "override_path": "../../../../../components/display_service"
+          }
+        }
+      },
+      "cmake": {
+        "alias": "idf::lua_module_display",
+        "target": "___idf_lua_module_display",
+        "prefix": "idf",
+        "type": "LIBRARY",
+        "lib": "__idf_lua_module_display",
+        "reqs": [
+          "cap_lua",
+          "display_service",
+          "esp_timer",
+          "esp_painter",
+          "lua_module_image"
+        ],
+        "priv_reqs": [
+          "display_service",
+          "esp_painter"
+        ],
+        "managed_reqs": [],
+        "managed_priv_reqs": [
+          "display_service",
+          "esp_painter"
+        ]
+      },
+      "shadowed": {
+        "name": "display_service",
+        "relative": "third-party/esp-claw/components/common/display_service",
+        "files": {
+          "CMakeLists.txt": "a786b20317177ccfcbedb2f75d27cc112b07553b2774038df750263e25f5e957",
+          "idf_component.yml": "4550b22a306c814f281e0a0e29258ed199ae2d7a6e89e3b64e7ab59e802d83a0",
+          "include/display_service.h": "e178e751211d90c31f2a7b7ea57f9c54ebe7ed374a44896de5ea56d72f45bea1",
+          "src/display_service.c": "6c613eae6d5f9bc55dbccb150e2bd05690545f198b85e9cb8a2c755ac65ecaff"
+        }
+      }
+    },
+    {
+      "name": "lua_module_lvgl",
+      "kind": "shadowed",
+      "before": "third-party/esp-claw/components/lua_modules/lua_module_lvgl",
+      "after": "third-party/esp-claw/components/lua_modules/lua_module_lvgl",
+      "node": {
+        "dependencies": [
+          {
+            "name": "display_service",
+            "path": "../../common/display_service"
+          },
+          {
+            "name": "espressif/esp_lv_eaf_player",
+            "version": "^0.3"
+          }
+        ],
+        "source": {
+          "path": "third-party/esp-claw/components/lua_modules/lua_module_lvgl",
+          "type": "local"
+        },
+        "version": "*"
+      },
+      "before_sha256": "1870d12e19d3f34da16445f612e31d02853fe71be4cf71325a4ba8db8c739e49",
+      "after_sha256": "f87bb765776abbfa79a2430d74f084db373d7baf64c1cc475de500ce017d8933",
+      "before_manifest": {
+        "dependencies": {
+          "display_service": {
+            "path": "../../common/display_service"
+          },
+          "espressif/esp_lv_eaf_player": "^0.3"
+        }
+      },
+      "after_manifest": {
+        "dependencies": {
+          "display_service": {
+            "override_path": "../../../../../components/display_service"
+          },
+          "espressif/esp_lv_eaf_player": {
+            "version": "^0.3",
+            "override_path": "../../../../../vendor/loom_frozen_components/espressif__esp_lv_eaf_player"
+          }
+        }
+      },
+      "cmake": {
+        "alias": "idf::lua_module_lvgl",
+        "target": "___idf_lua_module_lvgl",
+        "prefix": "idf",
+        "type": "LIBRARY",
+        "lib": "__idf_lua_module_lvgl",
+        "reqs": [
+          "cap_lua",
+          "claw_core",
+          "display_service",
+          "esp_lcd",
+          "esp_timer",
+          "lvgl__lvgl"
+        ],
+        "priv_reqs": [
+          "display_service",
+          "espressif__esp_lv_eaf_player"
+        ],
+        "managed_reqs": [],
+        "managed_priv_reqs": [
+          "display_service",
+          "espressif__esp_lv_eaf_player"
+        ]
+      },
+      "shadowed": {
+        "name": "display_service",
+        "relative": "third-party/esp-claw/components/common/display_service",
+        "files": {
+          "CMakeLists.txt": "a786b20317177ccfcbedb2f75d27cc112b07553b2774038df750263e25f5e957",
+          "idf_component.yml": "4550b22a306c814f281e0a0e29258ed199ae2d7a6e89e3b64e7ab59e802d83a0",
+          "include/display_service.h": "e178e751211d90c31f2a7b7ea57f9c54ebe7ed374a44896de5ea56d72f45bea1",
+          "src/display_service.c": "6c613eae6d5f9bc55dbccb150e2bd05690545f198b85e9cb8a2c755ac65ecaff"
+        }
+      }
+    }
+  ],
+  "main_before_sha256": "614c845d52ba760531cbdb270d1d02e622e3dcba414041ef98e25fcd0ff6dba0",
+  "main_after_sha256": "54ebf78084adf2e990bb22487b395316cbbf925ff5ed9b68deddf6986a869f31",
+  "display_main_before": {
+    "rules": [
+      {
+        "if": "$CONFIG{ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT} == True"
+      }
+    ],
+    "path": "../components/display_service"
+  },
+  "display_main_after": {
+    "rules": [
+      {
+        "if": "$CONFIG{ESP_BOARD_DEV_DISPLAY_LCD_SUPPORT} == True"
+      }
+    ],
+    "override_path": "../components/display_service"
+  }
+}

@@ -112,6 +112,9 @@ function M.new(deps)
 
 
     function self.validate_approval(draft, approval)
+        if deps.foreground_defaults then
+            return require("core.permissions").check_foreground_manifest(draft.manifest)
+        end
         approval = approval or {}
 
 

@@ -1,0 +1,12 @@
+{
+  "mode": "new server-auth TLS + dedicated browser grant; previous dated mTLS unchanged",
+  "main_app_bytes": 2029472,
+  "main_app_capacity": 2031616,
+  "remaining_bytes": 2144,
+  "native_credential_gate_linked": true,
+  "native_save_form_decoder_linked": true,
+  "firmware_has_real_credentials": false,
+  "native_model_save_serialized_with_board_settings": true,
+  "production_identity_provisioner_and_listener_start_connected": false,
+  "device_io": 0
+}

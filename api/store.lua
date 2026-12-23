@@ -30,6 +30,16 @@ function M.new(deps)
         return deps.app_update.rollback(app_id)
     end
 
+    function api.uninstall(app_id)
+        if not deps.permissions:has("system.app.install") then
+            return nil, {
+                code = "E_PERMISSION",
+                message = "system.app.install permission required"
+            }
+        end
+        return (deps.apps or require("core.apps")).uninstall(app_id)
+    end
+
 
     return api
 end

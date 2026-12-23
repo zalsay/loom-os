@@ -1,0 +1,298 @@
+--- a/third-party/esp-claw/components/claw_modules/claw_core/CMakeLists.txt
++++ b/third-party/esp-claw/components/claw_modules/claw_core/CMakeLists.txt
+@@ -3,6 +3,7 @@
+         "src/claw_core.c"
+         "src/claw_version.c"
+         "src/claw_paths.c"
++        "src/claw_system_font.c"
+         "src/claw_core_agent_loop.c"
+         "src/claw_core_context.c"
+         "src/claw_core_control.c"
+--- a/third-party/esp-claw/components/common/system_ui/src/font_assets.c
++++ b/third-party/esp-claw/components/common/system_ui/src/font_assets.c
+@@ -7,8 +7,10 @@
+ 
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ #include "claw_paths.h"
++#include "claw_system_font.h"
+ #include "esp_check.h"
+ #include "esp_heap_caps.h"
+ #include "esp_log.h"
+@@ -107,6 +109,9 @@
+         return data_ret;
+     }
+ 
++    if (strcmp(system_ui_skip_fs_prefix(font_path), CLAW_SYSTEM_DEFAULT_FONT) == 0) {
++        return claw_system_font_read_default(true, out_data, out_size);
++    }
+     ESP_RETURN_ON_ERROR(system_ui_to_vfs_path(CLAW_PATH_SYSTEM, font_path, vfs_path, sizeof(vfs_path)),
+                         SYSTEM_UI_TAG, "resolve ui font system path failed");
+     return system_ui_read_font_file(vfs_path, out_data, out_size);
+--- a/third-party/esp-claw/components/lua_modules/lua_module_lvgl/src/lua_lvgl_font.c
++++ b/third-party/esp-claw/components/lua_modules/lua_module_lvgl/src/lua_lvgl_font.c
+@@ -6,6 +6,7 @@
+ #include "lua_lvgl_private.h"
+ 
+ #include "claw_paths.h"
++#include "claw_system_font.h"
+ 
+ #if LV_USE_TINY_TTF
+ 
+@@ -172,8 +173,12 @@
+     *out_data = NULL;
+     *out_size = 0;
+ 
+-    ESP_RETURN_ON_ERROR(lua_lvgl_to_root_vfs_path(CLAW_PATH_SYSTEM, font_path, vfs_path, sizeof(vfs_path)), TAG, "resolve font system path failed");
+-    system_ret = lua_lvgl_read_font_file(vfs_path, out_data, out_size);
++    if (strcmp(font_path, CLAW_SYSTEM_DEFAULT_FONT) == 0) {
++        system_ret = claw_system_font_read_default(true, out_data, out_size);
++    } else {
++        ESP_RETURN_ON_ERROR(lua_lvgl_to_root_vfs_path(CLAW_PATH_SYSTEM, font_path, vfs_path, sizeof(vfs_path)), TAG, "resolve font system path failed");
++        system_ret = lua_lvgl_read_font_file(vfs_path, out_data, out_size);
++    }
+     if (system_ret != ESP_ERR_NOT_FOUND) {
+         return system_ret;
+     }
+--- a/components/mosaic_ui/core/mosaic_esp_platform.c
++++ b/components/mosaic_ui/core/mosaic_esp_platform.c
+@@ -11,7 +11,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-#include "claw_paths.h"
++#include "claw_system_font.h"
+ #include "esp_check.h"
+ #include "esp_heap_caps.h"
+ #include "esp_mmap_assets.h"
+@@ -23,9 +23,7 @@
+ #define MOSAIC_UI_ASSETS_PARTITION "ui_apps"
+ #define MOSAIC_ASSET_NAME_MAX 32U
+ #define MOSAIC_POINTER_SAMPLE_DELTA 12
+-#define MOSAIC_FONT_PATH_MAX 128U
+ #define MOSAIC_FONT_CATALOG_ASSET "common-fonts"
+-#define MOSAIC_DYNAMIC_FONT_PATH "fonts/NotoSansSC-Regular-sub.ttf"
+ #define MOSAIC_DYNAMIC_FONT_CACHE_GLYPHS 64U
+ #define MOSAIC_DYNAMIC_FONT_GLYPH_MAX_PX 40U
+ #define MOSAIC_FREETYPE_RENDER_TASK_STACK_SIZE 32768U
+@@ -70,50 +68,12 @@
+     }
+     if (platform->dynamic_font_data != NULL) {
+         return ESP_OK;
+-    }
+-
+-    char path[MOSAIC_FONT_PATH_MAX];
+-    ESP_RETURN_ON_ERROR(
+-        claw_paths_join(CLAW_PATH_SYSTEM, MOSAIC_DYNAMIC_FONT_PATH, path,
+-            sizeof(path)),
+-        "mosaic_platform", "resolve dynamic font path");
+-
+-    FILE* file = fopen(path, "rb");
+-    if (file == NULL) {
+-        printf("mosaic_platform: open dynamic font %s failed\n", path);
+-        return ESP_ERR_NOT_FOUND;
+-    }
+-    if (fseek(file, 0, SEEK_END) != 0) {
+-        fclose(file);
+-        return ESP_FAIL;
+-    }
+-    const long raw_size = ftell(file);
+-    if (raw_size <= 0 || fseek(file, 0, SEEK_SET) != 0) {
+-        fclose(file);
+-        return ESP_ERR_INVALID_SIZE;
+-    }
+-
+-    uint8_t* data = heap_caps_malloc(
+-        (size_t)raw_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+-    if (data == NULL) {
+-        fclose(file);
+-        printf("mosaic_platform: allocate dynamic font %ld bytes failed\n",
+-            raw_size);
+-        return ESP_ERR_NO_MEM;
+-    }
+-    const size_t read_size = fread(data, 1, (size_t)raw_size, file);
+-    fclose(file);
+-    if (read_size != (size_t)raw_size) {
+-        free(data);
+-        printf("mosaic_platform: read dynamic font failed: %u/%ld bytes\n",
+-            (unsigned)read_size, raw_size);
+-        return ESP_FAIL;
+     }
+ 
+-    platform->dynamic_font_data = data;
+-    platform->dynamic_font_size = (size_t)raw_size;
+-    printf("mosaic_platform: loaded dynamic font %s (%u bytes)\n",
+-        path, (unsigned)platform->dynamic_font_size);
++    ESP_RETURN_ON_ERROR(claw_system_font_read_default(false, &platform->dynamic_font_data,
++                        &platform->dynamic_font_size), "mosaic_platform", "load SYSTEM default font");
++    printf("mosaic_platform: loaded dynamic font (%u bytes)\n",
++        (unsigned)platform->dynamic_font_size);
+     return ESP_OK;
+ }
+ 
+--- /dev/null
++++ b/third-party/esp-claw/components/claw_modules/claw_core/include/claw_system_font.h
+@@ -0,0 +1,22 @@
++#pragma once
++
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++#include "esp_err.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define CLAW_SYSTEM_DEFAULT_FONT "fonts/NotoSansSC-Regular-sub.ttf"
++
++/* Read the built-in default from SYSTEM. An existing raw TTF wins;
++ * only absence permits the migration zlib sidecar. Caller frees *out_data.
++ * allow_internal_raw preserves legacy raw allocation policy; the compressed
++ * path always allocates its buffers in PSRAM. Outputs stay empty on failure. */
++esp_err_t claw_system_font_read_default(bool allow_internal_raw, uint8_t **out_data, size_t *out_size);
++
++#ifdef __cplusplus
++}
++#endif
+--- /dev/null
++++ b/third-party/esp-claw/components/claw_modules/claw_core/src/claw_system_font.c
+@@ -0,0 +1,136 @@
++#include "claw_system_font.h"
++
++#include <errno.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include "claw_paths.h"
++#include "esp_heap_caps.h"
++#include "miniz.h"
++
++/* 541 image contract. A changed bundled font must update this exact decoded
++ * length with its pack recipe. The input cap leaves room for zlib variants. */
++enum { FONT_PATH_MAX = 128, FONT_DECODED_BYTES = 1135668,
++       FONT_PACKED_LIMIT = 768 * 1024, FONT_INPUT_CHUNK = 4096 };
++
++static void *alloc_psram(size_t size)
++{
++    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++}
++
++static esp_err_t read_raw(FILE *fp, size_t bytes, bool allow_internal, uint8_t **out)
++{
++    uint8_t *data = alloc_psram(bytes);
++    if (!data && allow_internal) {
++        data = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
++    }
++    if (!data) {
++        return ESP_ERR_NO_MEM;
++    }
++    if (fread(data, 1, bytes, fp) != bytes) {
++        free(data);
++        return ESP_FAIL;
++    }
++    *out = data;
++    return ESP_OK;
++}
++
++static esp_err_t read_packed(FILE *fp, size_t bytes, uint8_t **out)
++{
++    if (bytes > FONT_PACKED_LIMIT) {
++        return ESP_ERR_INVALID_SIZE;
++    }
++    esp_err_t rc = ESP_ERR_NO_MEM;
++    uint8_t *data = alloc_psram(FONT_DECODED_BYTES);
++    tinfl_decompressor *decoder = data ? alloc_psram(sizeof(*decoder)) : NULL;
++    uint8_t *input = decoder ? alloc_psram(FONT_INPUT_CHUNK) : NULL;
++    if (!input) {
++        goto done;
++    }
++    tinfl_init(decoder);
++    size_t written = 0;
++    size_t remaining = bytes;
++    rc = ESP_ERR_INVALID_RESPONSE;
++    while (remaining) {
++        const size_t chunk = remaining < FONT_INPUT_CHUNK ? remaining : FONT_INPUT_CHUNK;
++        if (fread(input, 1, chunk, fp) != chunk) {
++            rc = ESP_FAIL;
++            break;
++        }
++        remaining -= chunk;
++        size_t consumed = chunk;
++        size_t produced = FONT_DECODED_BYTES - written;
++        const unsigned flags = TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF |
++                               (remaining ? TINFL_FLAG_HAS_MORE_INPUT : 0);
++        const tinfl_status status = tinfl_decompress(decoder, input, &consumed, data, data + written,
++                                                     &produced, flags);
++        written += produced;
++        if (consumed != chunk) {
++            break;  // includes bytes trailing a completed stream
++        }
++        if (status == TINFL_STATUS_DONE) {
++            if (!remaining && written == FONT_DECODED_BYTES && memcmp(data, "\0\1\0\0", 4) == 0) {
++                *out = data;
++                data = NULL;
++                rc = ESP_OK;
++            }
++            break;
++        }
++        if (status != TINFL_STATUS_NEEDS_MORE_INPUT) {
++            break;  // invalid stream or output capacity exhausted
++        }
++    }
++
++done:
++    free(input);
++    free(decoder);
++    free(data);
++    return rc;
++}
++
++esp_err_t claw_system_font_read_default(bool allow_internal_raw, uint8_t **out_data, size_t *out_size)
++{
++    if (!out_data || !out_size) {
++        return ESP_ERR_INVALID_ARG;
++    }
++    *out_data = NULL;
++    *out_size = 0;
++    char path[FONT_PATH_MAX];
++    esp_err_t rc = claw_paths_join(CLAW_PATH_SYSTEM, CLAW_SYSTEM_DEFAULT_FONT, path, sizeof(path));
++    if (rc != ESP_OK) {
++        return rc;
++    }
++    FILE *fp = fopen(path, "rb");
++    const bool packed = fp == NULL && errno == ENOENT;
++    if (packed) {
++        rc = claw_paths_join(CLAW_PATH_SYSTEM, CLAW_SYSTEM_DEFAULT_FONT ".zlib", path, sizeof(path));
++        if (rc != ESP_OK) {
++            return rc;
++        }
++        fp = fopen(path, "rb");
++    }
++    if (!fp) {
++        return errno == ENOENT ? ESP_ERR_NOT_FOUND : ESP_FAIL;
++    }
++    uint8_t *data = NULL;
++    long size = -1;
++    rc = ESP_FAIL;
++    if (fseek(fp, 0, SEEK_END) == 0) {
++        size = ftell(fp);
++        if (size <= 0) {
++            rc = ESP_ERR_INVALID_SIZE;
++        } else if (fseek(fp, 0, SEEK_SET) == 0) {
++            rc = packed ? read_packed(fp, (size_t)size, &data)
++                        : read_raw(fp, (size_t)size, allow_internal_raw, &data);
++        }
++    }
++    if (fclose(fp) != 0 && rc == ESP_OK) {
++        free(data);
++        return ESP_FAIL;
++    }
++    if (rc == ESP_OK) {
++        *out_data = data;
++        *out_size = packed ? FONT_DECODED_BYTES : (size_t)size;
++    }
++    return rc;
++}

@@ -1,0 +1,20 @@
+<section>
+<h2>Voice · ASR</h2>
+<p>Save speech settings separately. Voice sends a short recording to this service, then sends the transcript to your saved AI Model.</p>
+<form action="/loom/config" method="post" autocomplete="off">
+<input type="hidden" name="s" value="1">
+<label>Speech API base URL<input name="u" type="url" placeholder="https://api.openai.com/v1" required maxlength="128" spellcheck="false"></label>
+<p>Use an OpenAI-compatible base URL without /audio/transcriptions.</p>
+<label>ASR model<input name="m" required maxlength="64" spellcheck="false" placeholder="whisper-1"></label>
+<fieldset><legend>Speech API key</legend><div class="key-choice">
+<label><input type="radio" name="r" value="0"> Keep saved speech key</label>
+<label><input type="radio" name="r" value="1" checked> Use new key</label></div>
+<label>New speech key<input name="k" type="password" autocomplete="new-password" maxlength="192" spellcheck="false"></label>
+</fieldset>
+<h3>Read replies aloud (optional)</h3>
+<p>Leave both fields blank for text only. Playback sends the reply to the same speech service using the speech key.</p>
+<label>TTS model<input name="t" maxlength="64" spellcheck="false" placeholder="tts-1"></label>
+<label>Voice name<input name="v" maxlength="32" spellcheck="false" placeholder="alloy"></label>
+<button type="submit">Save speech settings</button>
+</form>
+</section>

@@ -1,0 +1,5 @@
+"""Exact independently built, checksummed 566 app-only archive."""
+RECEIPT_SHA = "9c59cd60ca1a447223027f2e2aaa424e67a6030d0b3aeb7ea9d7c6b2f5cb5a47"
+IMAGE_SHA = "7df136eddf14ee283c217559462ccf6da181d6bcd4999616ca7044d5e4df6499"
+ELF_SHA = "059e09d1645fc22d04a07182b8d1745239fbb971b0c1701fab5e24ddff44512c"
+IMAGE_BYTES = 1871312

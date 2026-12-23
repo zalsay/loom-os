@@ -1,0 +1,11 @@
+{
+  "outcome": "PASS",
+  "scenarios": 12,
+  "same_active_ipv4_required": true,
+  "no_link_for_boot_invalid_or_other_address": true,
+  "public_http_write_refused": true,
+  "sta_loss_closes_discovery_and_new_save": true,
+  "existing_605_guide_fallback_present": true,
+  "no_device_or_network_access": true,
+  "no_firmware_writes": true
+}

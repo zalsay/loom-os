@@ -1,0 +1,185 @@
+--- a/esp-idf/components/nvs_flash/src/nvs_partition.hpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition.hpp
+@@ -186,6 +186,20 @@
+     bool mManagedBDLbyInstance;                         // True if the BDL is managed by this instance, false if it is managed externally
+ #else
+     const esp_partition_t* mESPPartition;               // Pointer to the ESP partition structure for the storage
++
++private:
++    friend class NVSPartitionManager;
++
++    bool block_init_mutation()
++    {
++        if (mGuardingInit) {
++            mInitMutationAttempted = true;
++        }
++        return mGuardingInit;
++    }
++
++    bool mGuardingInit = false;
++    bool mInitMutationAttempted = false;
+ #endif // CONFIG_NVS_BDL_STACK
+ };
+ 
+--- a/esp-idf/components/nvs_flash/src/nvs_partition.cpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition.cpp
+@@ -7,6 +7,7 @@
+ #include <cstdlib>
+ #include "esp_log.h"
+ #include "nvs_constants.h"      // For NVS_CONST_PAGE_SIZE
++#include "nvs.h"
+ 
+ #ifdef CONFIG_NVS_BDL_STACK
+     #include "esp_partition.h"  // For esp_blockdev_handle_t
+@@ -48,16 +49,25 @@
+ 
+ esp_err_t NVSPartition::write_raw(size_t dst_offset, const void* src, size_t size)
+ {
++    if (block_init_mutation()) {
++        return ESP_ERR_NVS_READ_ONLY;
++    }
+     return esp_partition_write_raw(mESPPartition, dst_offset, src, size);
+ }
+ 
+ esp_err_t NVSPartition::write(size_t dst_offset, const void* src, size_t size)
+ {
++    if (block_init_mutation()) {
++        return ESP_ERR_NVS_READ_ONLY;
++    }
+     return esp_partition_write(mESPPartition, dst_offset, src, size);
+ }
+ 
+ esp_err_t NVSPartition::erase_range(size_t dst_offset, size_t size)
+ {
++    if (block_init_mutation()) {
++        return ESP_ERR_NVS_READ_ONLY;
++    }
+ #ifndef CONFIG_NVS_FLASH_VERIFY_ERASE
+     return esp_partition_erase_range(mESPPartition, dst_offset, size);
+ #else
+--- a/esp-idf/components/nvs_flash/src/nvs_partition_manager.hpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition_manager.hpp
+@@ -11,6 +11,8 @@
+ 
+ namespace nvs {
+ 
++class NVSPartition;
++
+ class NVSPartitionManager : public ExceptionlessAllocatable {
+ public:
+     virtual ~NVSPartitionManager() { }
+@@ -43,6 +45,9 @@
+     intrusive_list<nvs::Storage> nvs_storage_list;
+ 
+     intrusive_list<nvs::Partition> nvs_partition_list;
++
++private:
++    esp_err_t init_custom(Partition *partition, uint32_t baseSector, uint32_t sectorCount, NVSPartition *guarded_partition);
+ };
+ 
+ } // nvs
+--- a/esp-idf/components/nvs_flash/src/nvs_partition_manager.cpp
++++ b/esp-idf/components/nvs_flash/src/nvs_partition_manager.cpp
+@@ -7,7 +7,12 @@
+ #include "nvs_partition_manager.hpp"
+ #include "nvs_partition_lookup.hpp"
+ #include "nvs_internal.h"
++#include "nvs_partition.hpp"
+ 
++#if defined(CONFIG_NVS_BDL_STACK) || defined(CONFIG_NVS_ENCRYPTION)
++#error "Loom migration NVS guard requires plain esp_partition storage"
++#endif
++
+ #ifndef LINUX_TARGET
+ #include "nvs_encrypted_partition.hpp"
+ #endif // ! LINUX_TARGET
+@@ -50,15 +55,13 @@
+     uint32_t size = p->get_size();
+     uint32_t sec_size = NVS_CONST_PAGE_SIZE;
+ 
++    // Ordinary lookup returns a plain NVSPartition. Guard only this instance,
++    // without advertising it as read-only to the recovery code.
++    result = init_custom(p, 0, size / sec_size, static_cast<NVSPartition *>(p));
+     if (result != ESP_OK) {
+         goto error;
+     }
+ 
+-    result = init_custom(p, 0, size / sec_size);
+-    if (result != ESP_OK) {
+-        goto error;
+-    }
+-
+     nvs_partition_list.push_back(p);
+ 
+     return ESP_OK;
+@@ -70,8 +73,16 @@
+ 
+ esp_err_t NVSPartitionManager::init_custom(Partition *partition, uint32_t baseSector, uint32_t sectorCount)
+ {
++    return init_custom(partition, baseSector, sectorCount, nullptr);
++}
++
++esp_err_t NVSPartitionManager::init_custom(Partition *partition, uint32_t baseSector, uint32_t sectorCount, NVSPartition *guarded_partition)
++{
+     Storage* new_storage = nullptr;
+     Storage* storage = lookup_storage_from_name(partition->get_partition_name());
++    if (storage != nullptr && guarded_partition != nullptr) {
++        return ESP_ERR_INVALID_STATE; // Never reinitialize a published storage with the migration guard.
++    }
+     if (storage == nullptr) {
+         new_storage = new (std::nothrow) Storage(partition);
+ 
+@@ -91,7 +102,19 @@
+         }
+     }
+ 
++    if (guarded_partition != nullptr) {
++        guarded_partition->mInitMutationAttempted = false;
++        guarded_partition->mGuardingInit = true;
++    }
+     esp_err_t err = storage->init(baseSector, sectorCount);
++    if (guarded_partition != nullptr) {
++        guarded_partition->mGuardingInit = false;
++        // Some recovery paths swallow a write error (e.g. orphan blob cleanup).
++        // Reject before publishing storage, even if Storage::init returned ESP_OK.
++        if (guarded_partition->mInitMutationAttempted) {
++            err = ESP_ERR_NVS_READ_ONLY;
++        }
++    }
+     if (new_storage != nullptr) {
+         if (err == ESP_OK) {
+             nvs_storage_list.push_back(new_storage);
+--- a/source/managed_components/espressif__spi_nand_flash/src/dhara_glue.c
++++ b/source/managed_components/espressif__spi_nand_flash/src/dhara_glue.c
+@@ -22,6 +22,8 @@
+ 
+ #ifdef CONFIG_NAND_FLASH_ENABLE_BDL
+ #include "esp_nand_blockdev.h"
++#else
++#error "Loom migration NAND guard requires the layered NAND initialization path"
+ #endif
+ 
+ typedef struct {
+@@ -52,8 +54,12 @@
+     dhara_priv_data->dhara_nand.num_blocks = handle->chip.num_blocks;
+ 
+     dhara_map_init(&dhara_priv_data->dhara_map, &dhara_priv_data->dhara_nand, handle->work_buffer, handle->config.gc_factor);
+-    dhara_error_t ignored;
+-    dhara_map_resume(&dhara_priv_data->dhara_map, &ignored);
++    dhara_error_t resume_err = DHARA_E_NONE;
++    if (dhara_map_resume(&dhara_priv_data->dhara_map, &resume_err) < 0) {
++        // Blank media and unreadable checkpoints are not safely distinguishable.
++        // The caller detaches the context and prevents publication of the WL device.
++        return resume_err == DHARA_E_NONE ? ESP_FAIL : ESP_ERR_FLASH_BASE + resume_err;
++    }
+ 
+     return ESP_OK;
+ }
+@@ -171,6 +177,7 @@
+ esp_err_t nand_wl_detach_ops(spi_nand_flash_device_t *handle)
+ {
+     free(handle->ops_priv_data);
++    handle->ops_priv_data = NULL;
+     handle->ops = NULL;
+     return ESP_OK;
+ }
